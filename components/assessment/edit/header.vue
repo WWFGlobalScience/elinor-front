@@ -1,10 +1,15 @@
 <template>
   <header class="header--page" :class="{ 'have_score': assessment && assessment.score !== null }">
       <div class="container">
+        <div class="flex items-center gap-2">
           <NuxtLink to="/assessments" class="back-btn">
               <img src="~/assets/img/arrow_left_alt.svg" />
               <span>{{ $t('pages.assessments.edit.title') }}</span>
           </NuxtLink>
+          <div class="test-assessment-label" v-if="isTestAssessment">
+            <span>{{ $t('pages.assessments.testFlag') }}</span>
+          </div>
+        </div>
       </div>
       <div class="container">
           <div
@@ -55,7 +60,29 @@
                   {{ $t('pages.assessments.edit.year') }}
                   {{ assessment.year }}
               </p> -->
-              <assessment-edit-header-btns v-if="!isScrolled || assessment.score !== null" type="edit" />
+              <div
+                  class="assessment-header-actions"
+                  v-if="showHeaderActions || isTestAssessment"
+              >
+                  <assessment-edit-header-btns
+                      v-if="showHeaderActions"
+                      type="edit"
+                  />
+                  <button
+                      v-if="isTestAssessment"
+                      type="button"
+                      class="test-assessment-toggle"
+                      @click="openKeepPermanently"
+                  >
+                      <span>{{
+                          $t('pages.assessments.edit.test.label')
+                      }}</span>
+                      <img
+                          src="~/assets/img/toggle-test-assessment.svg"
+                          alt=""
+                      />
+                  </button>
+              </div>
           </div>
           <div class="last-edit"
               v-if="
@@ -86,7 +113,7 @@
 </template>
 
 <script>
-import { mapState } from 'vuex';
+import { mapActions, mapState } from 'vuex';
 import moment from 'moment';
 
 export default {
@@ -115,6 +142,12 @@ export default {
       wasSurveyOfflineModeInitiatedByCurrentUser() {
           return this.assessment.checkout === this.$auth.user.id;
       },
+      showHeaderActions() {
+          return !this.isScrolled || this.assessment.score !== null;
+      },
+      isTestAssessment() {
+          return this.assessment && this.assessment.status === 80;
+      },
   },
   mounted() {
       window.addEventListener('scroll', this.handleScroll);
@@ -135,6 +168,16 @@ export default {
       },
   },
   methods: {
+      ...mapActions({
+          popupState: 'popup/popupState',
+      }),
+      openKeepPermanently() {
+          this.popupState({
+              active: true,
+              component: 'popup-assessment-keep-permanently',
+              title: 'pages.assessments.edit.test.keepTitle',
+          });
+      },
       handleScroll() {
           this.isScrolled = window.scrollY > 0;
       },

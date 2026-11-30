@@ -137,7 +137,7 @@
               <div class="scores-area">
                 <div class="badge-area">
                   <div
-                    v-if="assessment.status == 10"
+                    v-if="assessment.status == 10 || assessment.status == 80"
                     class="badge"
                     :class="'bg-' + getAssessmentColor(assessment.score)"
                   >
@@ -196,18 +196,26 @@
                   </div>
                   <div
                     v-if="
-                      assessment.status === 90 &&
+                      isInProgress(assessment) &&
                       getCompletionPercentage(assessment) === 100
                     "
                     class="assessment-status status--ready"
                   >
-                    <span class="text"
-                      >100% {{ $t('pages.assessments.readyToPublish') }}</span
-                    >
+                    <div class="status-tags">
+                      <span class="text"
+                        >100%
+                        {{ $t('pages.assessments.readyToPublish') }}</span
+                      >
+                      <span
+                        v-if="assessment.status === 80"
+                        class="test-flag"
+                        >{{ $t('pages.assessments.testFlag') }}</span
+                      >
+                    </div>
                   </div>
                   <div
                     v-if="
-                      assessment.status === 90 &&
+                      isInProgress(assessment) &&
                       getCompletionPercentage(assessment) < 100
                     "
                     class="assessment-status status--pending"
@@ -216,14 +224,29 @@
                       <img src="~/assets/img/edit.svg" :alt="$t('pages.assessments.list.editButton')" />
                       <span>Edit</span>
                     </div>
-                    <span class="text">
-                      {{ getCompletionPercentage(assessment) }}%
-                      {{ $t('pages.assessments.toCompleted') }}
-                    </span>
+                    <div class="status-tags">
+                      <span class="text">
+                        {{ getCompletionPercentage(assessment) }}%
+                        {{ $t('pages.assessments.toCompleted') }}
+                      </span>
+                      <span
+                        v-if="assessment.status === 80"
+                        class="test-flag"
+                        >{{ $t('pages.assessments.testFlag') }}</span
+                      >
+                    </div>
                   </div>
                 </div>
               </div>
-              <h4>{{ assessment.name || '-' }}</h4>
+              <div class="title">
+                <h4>{{ assessment.name || '-' }}</h4>
+                <p
+                  v-if="autoDeleteLabel(assessment)"
+                  class="auto-delete"
+                >
+                  {{ autoDeleteLabel(assessment) }}
+                </p>
+              </div>
             </div>
             <div class="bottom-content">
               <div class="flex items-center gap-2">
@@ -344,6 +367,29 @@ export default {
       return parseFloat(
         calculateProgress(assessment).overall_percentage.toFixed(0),
       );
+    },
+    isInProgress(assessment) {
+      return assessment.status === 90 || assessment.status === 80;
+    },
+    autoDeleteLabel(assessment) {
+      if (!assessment || assessment.status !== 80 || !assessment.created_on) {
+        return '';
+      }
+      const created = this.$moment(assessment.created_on);
+      if (!created.isValid()) return '';
+      const deletesOn = created.clone().startOf('day').add(14, 'days');
+      const daysLeft = Math.max(
+        deletesOn.diff(this.$moment().startOf('day'), 'days'),
+        0,
+      );
+      const date = deletesOn.clone().locale('en-gb').format('D MMM YYYY');
+      if (daysLeft === 1) {
+        return this.$t('pages.assessments.autoDeletesOne', { date });
+      }
+      return this.$t('pages.assessments.autoDeletes', {
+        date,
+        days: daysLeft,
+      });
     },
     linkTo(assessment) {
       if (

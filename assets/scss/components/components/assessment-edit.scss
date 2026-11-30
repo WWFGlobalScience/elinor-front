@@ -33,6 +33,18 @@ main .page--assessment-edit {
         background: #d8f7ed;
       }
 
+      .assessment-header-actions {
+        @apply flex w-full items-center justify-between gap-4 sm:flex-col sm:items-start;
+
+        .test-assessment-toggle {
+          @apply ml-auto flex flex-shrink-0 cursor-pointer items-center gap-2 sm:ml-0;
+
+          span {
+            @apply whitespace-nowrap text-[14px] font-semibold leading-6 text-[#2E2E2E];
+          }
+        }
+      }
+
       .assessment__btns {
         @apply flex items-center gap-2 m-0 sm:flex-col sm:items-start;
         .separator {
@@ -94,6 +106,30 @@ main .page--assessment-edit {
     &.is--sticky {
       @apply sticky bg-white z-[10000];
       transition: top 0.3s ease;
+    }
+
+    &.has-test-warning:before {
+      content: none;
+    }
+
+    .test-delete-ribbon {
+      @apply flex items-center gap-1 border-t-2 border-[#DADADA] bg-[#FEEEEE] py-2  justify-center;
+
+      .test-delete-ribbon-content {
+        @apply max-w-[1209px] mx-auto flex flex-row gap-2 items-start pl-[83px] pr-[76px] md:pl-4 md:pr-4;
+      }
+
+      img {
+        @apply flex-shrink-0 mt-1;
+      }
+
+      p {
+        @apply m-0 text-[14px] font-medium leading-6 text-[#A82121];
+      }
+
+      strong {
+        @apply font-bold;
+      }
     }
   }
 

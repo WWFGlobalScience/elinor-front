@@ -502,6 +502,23 @@
     }
   }
 
+  &:has(.popup--keep-permanently) {
+    .popup__box {
+      width: min(454px, calc(100% - 32px)) !important;
+      @apply p-6;
+
+      > .popup__header {
+        @apply hidden;
+      }
+    }
+  }
+
+  &:has(.popup--assessment-keep-permanently) {
+    .popup__box {
+      @apply w-[747px] md:w-full;
+
+    }
+  }
   &:has(.popup--small),
   &:has(.popup--organization),
   &:has(.popup--aggregate-report),

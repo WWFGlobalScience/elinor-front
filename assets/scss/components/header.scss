@@ -214,6 +214,7 @@
     }
   }
 
+
   .back-btn {
     @apply flex items-center gap-2 mb-5;
 
@@ -328,4 +329,8 @@
 
 .header--back {
   @apply flex items-center justify-between space-x-2 mb-6;
+}
+
+.test-assessment-label {
+  @apply inline-flex h-6 items-center justify-center rounded bg-[#D63C3C] px-2 py-1 text-center font-montserrat text-[12px] font-bold uppercase leading-[15px] tracking-[0.48px] text-white;
 }
