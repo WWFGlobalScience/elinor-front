@@ -59,28 +59,43 @@
           >
         </div>
         <div
-          v-if="assessment.status === 90 && completionPercentage === 100"
+          v-if="isInProgress && completionPercentage === 100"
           class="assessment-status status--ready"
         >
-          <span class="text"
-            >100% {{ $t('pages.assessments.readyToPublish') }}</span
-          >
+          <div class="status-tags">
+            <span class="text"
+              >100% {{ $t('pages.assessments.readyToPublish') }}</span
+            >
+            <span v-if="assessment.status === 80" class="test-flag">{{
+              $t('pages.assessments.testFlag')
+            }}</span>
+          </div>
         </div>
         <div
-          v-if="assessment.status === 90 && completionPercentage < 100"
+          v-if="isInProgress && completionPercentage < 100"
           class="assessment-status status--pending"
         >
           <div class="edit">
             <img src="~/assets/img/edit.svg" :alt="$t('pages.assessments.list.editButton')" />
             <span>Edit</span>
           </div>
-          <span class="text">
-            {{ completionPercentage }}%
-            {{ $t('pages.assessments.toCompleted') }}
-          </span>
+          <div class="status-tags">
+            <span class="text">
+              {{ completionPercentage }}%
+              {{ $t('pages.assessments.toCompleted') }}
+            </span>
+            <span v-if="assessment.status === 80" class="test-flag">{{
+              $t('pages.assessments.testFlag')
+            }}</span>
+          </div>
         </div>
       </div>
-      <h4>{{ assessment.name || '-' }}</h4>
+      <div class="title">
+        <h4>{{ assessment.name || '-' }}</h4>
+        <p v-if="autoDeleteLabel" class="auto-delete">
+          {{ autoDeleteLabel }}
+        </p>
+      </div>
       <div class="bottom-content">
         <div class="flex items-center gap-2">
           <div class="year">
@@ -124,6 +139,30 @@ export default {
       return parseFloat(
         calculateProgress(this.assessment).overall_percentage.toFixed(0),
       );
+    },
+    isInProgress() {
+      return this.assessment.status === 90 || this.assessment.status === 80;
+    },
+    autoDeleteLabel() {
+      const assessment = this.assessment;
+      if (!assessment || assessment.status !== 80 || !assessment.created_on) {
+        return '';
+      }
+      const created = this.$moment(assessment.created_on);
+      if (!created.isValid()) return '';
+      const deletesOn = created.clone().startOf('day').add(14, 'days');
+      const daysLeft = Math.max(
+        deletesOn.diff(this.$moment().startOf('day'), 'days'),
+        0,
+      );
+      const date = deletesOn.clone().locale('en-gb').format('D MMM YYYY');
+      if (daysLeft === 1) {
+        return this.$t('pages.assessments.autoDeletesOne', { date });
+      }
+      return this.$t('pages.assessments.autoDeletes', {
+        date,
+        days: daysLeft,
+      });
     },
     linkTo() {
       if (
@@ -283,6 +322,14 @@ export default {
           }
         }
 
+        .status-tags {
+          @apply flex items-center gap-2;
+        }
+
+        .test-flag {
+          @apply inline-flex h-6 items-center justify-center rounded bg-[#D63C3C] px-2 py-1 text-center font-montserrat text-[12px] font-bold uppercase leading-[15px] tracking-[0.48px] text-white;
+        }
+
         .text {
           @apply text-[color:var(--Dark-blue,#144651)] text-center font-montserrat font-bold tracking-[0.48px];
           border-radius: 4px;
@@ -313,20 +360,25 @@ export default {
       }
     }
 
-    h4 {
-      @apply text-lg font-semibold text-[color:var(--Dark,#2E2E2E)];
+    .title {
       grid-column: 2;
       grid-row: 2;
-      margin: 0;
-      padding: 0;
-      padding-top: 0;
-      line-height: 1.3;
-      margin-top: 0;
+      @apply flex flex-col gap-1;
 
-      // Add 8px spacing above title on mobile (after status-row, below tablet breakpoint)
       @media (max-width: $tablet-breakpoint) {
         margin-top: 8px;
       }
+    }
+
+    h4 {
+      @apply text-lg font-semibold text-[color:var(--Dark,#2E2E2E)];
+      margin: 0;
+      padding: 0;
+      line-height: 1.3;
+    }
+
+    .auto-delete {
+      @apply m-0 text-[14px] font-semibold leading-[22px] text-[#D63C3C];
     }
 
     .bottom-content {
