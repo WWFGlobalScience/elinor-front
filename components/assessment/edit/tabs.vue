@@ -1,7 +1,7 @@
 <template>
   <section
     class="section section--tab section--mt-10"
-    :class="{ 'is--sticky': isScrolled }"
+    :class="{ 'is--sticky': isScrolled, 'has-test-warning': deletionDate }"
     :style="{ top: stickyTop }"
   >
     <div class="container">
@@ -102,7 +102,7 @@
           </nuxt-link>
         </li>
 
-        <li v-if="!progress.published">
+        <li v-if="!progress.published && assessment.status !== 80">
           <nuxt-link
             :to="`/assessments/edit/${id}/publish-settings`"
             :class="[
@@ -113,7 +113,7 @@
               },
             ]"
           >
-            <span class="txt">Publish Settings</span>
+            <span class="txt">{{ $t('pages.assessments.edit.tabs.publishSettings.tabButton') }}</span>
           </nuxt-link>
         </li>
       </ul>
@@ -139,6 +139,16 @@
           </nuxt-link>
         </li>
       </ul>
+    </div>
+    <div v-if="deletionDate" class="test-delete-ribbon">
+      <div class="test-delete-ribbon-content">
+        <img src="~/assets/img/ico-error-circle.svg" alt="" />
+        <p>
+          <span>{{ $t('pages.assessments.edit.test.deleteBefore') }}</span>
+          <strong>{{ deletionDateLabel }}</strong>
+          <span>{{ $t('pages.assessments.edit.test.deleteAfter') }}</span>
+        </p>
+      </div>
     </div>
   </section>
 </template>
@@ -174,6 +184,34 @@ export default {
         return false;
       }
       return true;
+    },
+    deletionDate() {
+      const assessment = this.assessment;
+      if (!assessment || assessment.status !== 80 || !assessment.created_on) {
+        return null;
+      }
+      const created = this.$moment(assessment.created_on);
+      if (!created.isValid()) return null;
+      const deletesOn = created.clone().startOf('day').add(14, 'days');
+      const daysLeft = Math.max(
+        deletesOn.diff(this.$moment().startOf('day'), 'days'),
+        0,
+      );
+      return {
+        date: deletesOn.clone().locale('en-gb').format('D MMM YYYY'),
+        daysLeft,
+      };
+    },
+    deletionDateLabel() {
+      if (!this.deletionDate) return '';
+      const { date, daysLeft } = this.deletionDate;
+      if (daysLeft === 1) {
+        return this.$t('pages.assessments.edit.test.deleteDateOne', { date });
+      }
+      return this.$t('pages.assessments.edit.test.deleteDate', {
+        date,
+        days: daysLeft,
+      });
     },
     isOffline() {
       // Only return true if offline mode feature flag is enabled
