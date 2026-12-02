@@ -52,13 +52,6 @@ export const actions = {
         },
       });
       await this.dispatch('assessments/reset');
-      if (!this.$auth.user.affiliation) {
-        this.dispatch('popup/popupState', {
-          active: true,
-          component: 'popup-user-organization',
-          title: 'popup.organization.beforeYouGo',
-        });
-      }
       this.$router.push('/');
     } catch (error) {
       const errors = error.response && error.response.data;
@@ -253,9 +246,16 @@ export const actions = {
       formdata.password = data.password;
     }
 
+    if (Object.prototype.hasOwnProperty.call(data, 'affiliation')) {
+      formdata.affiliation = data.affiliation;
+    }
+
     await this.$axios
       .$patch('rest-auth/user/', formdata)
       .then((response) => {
+        if (response) {
+          this.$auth.setUser(response);
+        }
         state.commit('setAlert', {
           name: 'profileUpdatedSuccessfully',
           value: true,
