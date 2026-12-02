@@ -100,6 +100,50 @@
                   </div>
                 </div>
 
+                <div class="form__row">
+                  <div class="input input--multiselect profile-affiliation">
+                    <div class="multiselect__wrap">
+                      <multiselect
+                        v-model="form.affiliation"
+                        :placeholder="$t('pages.profile.form.affiliation')"
+                        track-by="id"
+                        label="name"
+                        :options="organizations"
+                        :multiple="false"
+                        :searchable="true"
+                        :show-labels="false"
+                        :allow-empty="true"
+                        open-direction="bottom"
+                        :hide-selected="true"
+                        @search-change="fetchOrganizations"
+                      >
+                        <span
+                          slot="noResult"
+                          slot-scope="props"
+                          class="text-xxs text-grayy-lighter"
+                        >
+                          {{ $t('default.noresults') }} ({{ props.search }})
+                          <hr class="my-4" />
+                          <button
+                            type="button"
+                            class="btn btn--sm btn--tertiary"
+                            @click="
+                              $event.preventDefault();
+                              $event.stopPropagation();
+                              createOrganizationAndSelect(props.search);
+                            "
+                          >
+                            {{ $t('default.create') }}
+                          </button>
+                        </span>
+                      </multiselect>
+                    </div>
+                    <p class="affiliation-hint">
+                      {{ $t('pages.profile.form.affiliationHint') }}
+                    </p>
+                  </div>
+                </div>
+
                 <div class="row-btn justify-end">
                   <button
                     type="submit"
@@ -130,23 +174,83 @@ export default {
         username: this.$auth.user.username,
         first_name: this.$auth.user.first_name,
         last_name: this.$auth.user.last_name,
+        affiliation: null,
       },
+      affiliationKnown: false,
     };
   },
   computed: {
     ...mapState({
       alerts: (state) => state.authentication.alerts,
+      organizations: (state) => state.organizations.list,
     }),
+  },
+  mounted() {
+    this.loadAffiliation();
   },
   methods: {
     ...mapActions({
       popupState: 'popup/popupState',
+      fetchOrganizations: 'organizations/fetchOrganizations',
+      createOrganization: 'organizations/createOrganization',
     }),
+    async loadAffiliation() {
+      const current = this.$auth.user && this.$auth.user.affiliation;
+      if (!current) {
+        this.affiliationKnown = true;
+        await this.fetchOrganizations('');
+        return;
+      }
+      if (typeof current === 'object') {
+        this.form.affiliation = current;
+        this.affiliationKnown = true;
+        await this.fetchOrganizations('');
+        return;
+      }
+      await this.fetchOrganizations('');
+      const match = (this.organizations || []).find(
+        (organization) =>
+          organization.id === current || organization.name === current,
+      );
+      if (match) {
+        this.form.affiliation = match;
+        this.affiliationKnown = true;
+        return;
+      }
+      try {
+        const organization = await this.$axios.$get(
+          `v2/organizations/${current}/`,
+        );
+        if (organization && organization.id) {
+          this.form.affiliation = organization;
+          this.affiliationKnown = true;
+        }
+      } catch (error) {
+        this.affiliationKnown = false;
+      }
+    },
+    async createOrganizationAndSelect(name) {
+      const organization = await this.createOrganization(name);
+      if (!organization) return;
+      this.form.affiliation = organization;
+      this.affiliationKnown = true;
+    },
     onSubmit(event) {
       event.preventDefault();
-      // console.log(this.form);
+      const payload = {
+        email: this.form.email,
+        password: this.form.password,
+        username: this.form.username,
+        first_name: this.form.first_name,
+        last_name: this.form.last_name,
+      };
+      if (this.affiliationKnown) {
+        payload.affiliation = this.form.affiliation
+          ? this.form.affiliation.id
+          : null;
+      }
       this.$store
-        .dispatch('authentication/updateProfile', this.form)
+        .dispatch('authentication/updateProfile', payload)
         .then(() => {
           setTimeout(() => {
             this.$store.dispatch(

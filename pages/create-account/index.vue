@@ -110,6 +110,55 @@
                     </p>
                   </div>
                 </div>
+                <div id="affiliation" class="form__row">
+                  <div
+                    class="input input--multiselect profile-affiliation"
+                    :class="{ 'input--error': hasError('affiliation') }"
+                  >
+                    <div class="multiselect__wrap">
+                      <multiselect
+                        v-model="form.affiliation"
+                        :placeholder="$t('pages.profile.form.affiliation')"
+                        track-by="id"
+                        label="name"
+                        :options="organizations"
+                        :multiple="false"
+                        :searchable="true"
+                        :show-labels="false"
+                        :allow-empty="true"
+                        open-direction="bottom"
+                        :hide-selected="true"
+                        @search-change="fetchOrganizations"
+                      >
+                        <span
+                          slot="noResult"
+                          slot-scope="props"
+                          class="text-xxs text-grayy-lighter"
+                        >
+                          {{ $t('default.noresults') }} ({{ props.search }})
+                          <hr class="my-4" />
+                          <button
+                            type="button"
+                            class="btn btn--sm btn--tertiary"
+                            @click="
+                              $event.preventDefault();
+                              $event.stopPropagation();
+                              createOrganizationAndSelect(props.search);
+                            "
+                          >
+                            {{ $t('default.create') }}
+                          </button>
+                        </span>
+                      </multiselect>
+                    </div>
+                    <p class="affiliation-hint">
+                      {{ $t('pages.profile.form.affiliationHint') }}
+                    </p>
+                    <p v-if="hasError('affiliation')" class="msg msg--error">
+                      {{ getError('affiliation') }}
+                    </p>
+                  </div>
+                </div>
                 <div id="username" class="form__row">
                   <div class="input">
                     <input
@@ -193,15 +242,24 @@ export default {
   computed: {
     ...mapState({
       error: (state) => state.authentication.error,
+      organizations: (state) => state.organizations.list,
     }),
   },
   mounted() {
     this.$store.commit('authentication/clearError');
+    this.fetchOrganizations('');
   },
   methods: {
     ...mapActions({
       signUp: 'authentication/signUp',
+      fetchOrganizations: 'organizations/fetchOrganizations',
+      createOrganization: 'organizations/createOrganization',
     }),
+    async createOrganizationAndSelect(name) {
+      const organization = await this.createOrganization(name);
+      if (!organization) return;
+      this.form.affiliation = organization;
+    },
     submit(event) {
       event.preventDefault();
       this.signUp(this.form);
