@@ -109,6 +109,7 @@
                       <multiselect
                         v-model="form.affiliation"
                         :placeholder="$t('pages.profile.form.affiliation')"
+                        @input="markAffiliationEdited"
                         track-by="id"
                         label="name"
                         :options="organizations"
@@ -180,6 +181,7 @@ export default {
         affiliation: null,
       },
       affiliationKnown: false,
+      affiliationEdited: false,
     };
   },
   computed: {
@@ -197,7 +199,12 @@ export default {
       fetchOrganizations: 'organizations/fetchOrganizations',
       createOrganization: 'organizations/createOrganization',
     }),
+    markAffiliationEdited() {
+      this.affiliationEdited = true;
+      this.affiliationKnown = true;
+    },
     async loadAffiliation() {
+      if (this.affiliationEdited) return;
       const current = this.$auth.user && this.$auth.user.affiliation;
       if (!current) {
         this.affiliationKnown = true;
@@ -211,6 +218,7 @@ export default {
         return;
       }
       await this.fetchOrganizations('');
+      if (this.affiliationEdited) return;
       const match = (this.organizations || []).find(
         (organization) =>
           organization.id === current || organization.name === current,
@@ -224,12 +232,15 @@ export default {
         const organization = await this.$axios.$get(
           `v2/organizations/${current}/`,
         );
+        if (this.affiliationEdited) return;
         if (organization && organization.id) {
           this.form.affiliation = organization;
           this.affiliationKnown = true;
         }
       } catch (error) {
-        this.affiliationKnown = false;
+        if (!this.affiliationEdited) {
+          this.affiliationKnown = false;
+        }
       }
     },
     async createOrganizationAndSelect(name) {
@@ -242,19 +253,25 @@ export default {
       event.preventDefault();
       const payload = {
         email: this.form.email,
-        password: this.form.password,
+        password: this.form.password || null,
         username: this.form.username,
         first_name: this.form.first_name,
         last_name: this.form.last_name,
       };
-      if (this.affiliationKnown) {
-        payload.affiliation = this.form.affiliation
-          ? this.form.affiliation.id
-          : null;
+      if (this.form.affiliation && this.form.affiliation.id) {
+        payload.affiliation = this.form.affiliation.id;
+        payload.affiliationObject = this.form.affiliation;
+      } else if (this.affiliationKnown) {
+        payload.affiliation = null;
       }
+      this.$store.commit('authentication/setAlert', {
+        name: 'profileUpdatedSuccessfully',
+        value: false,
+      });
       this.$store
         .dispatch('authentication/updateProfile', payload)
         .then(() => {
+          this.form.password = null;
           setTimeout(() => {
             this.$store.dispatch(
               'authentication/resetProfileUpdatedSuccessfully',
