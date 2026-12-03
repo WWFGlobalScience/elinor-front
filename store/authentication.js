@@ -1,3 +1,4 @@
+import Vue from 'vue';
 import { LOCAL_STORAGE_KEY } from '~/config/localStorageKey';
 import { toastApiError } from '~/config/api-error';
 
@@ -17,7 +18,7 @@ export const state = () => ({
 
 export const mutations = {
   setAlert(state, { name, value }) {
-    state.alerts[name] = value;
+    Vue.set(state.alerts, name, value);
   },
   setError(state, error) {
     state.error = error;
@@ -33,6 +34,8 @@ export const mutations = {
       passwordChangedSuccessfully: false,
       forgotPasswordEmailSent: false,
       emailVerifiedSuccessfully: false,
+      profileUpdatedSuccessfully: false,
+      accountDeletedSuccessfully: false,
     };
   },
 };
@@ -242,7 +245,7 @@ export const actions = {
       last_name: data.last_name,
     };
 
-    if (data.password !== null) {
+    if (data.password) {
       formdata.password = data.password;
     }
 
@@ -250,20 +253,32 @@ export const actions = {
       formdata.affiliation = data.affiliation;
     }
 
-    await this.$axios
-      .$patch('rest-auth/user/', formdata)
-      .then((response) => {
-        if (response) {
-          this.$auth.setUser(response);
-        }
-        state.commit('setAlert', {
-          name: 'profileUpdatedSuccessfully',
-          value: true,
-        });
-      })
-      .catch((error) => {
-        state.commit('setError', true);
+    try {
+      await this.$axios.$patch('rest-auth/user/', formdata);
+      let user = null;
+      try {
+        user = await this.$axios.$get('rest-auth/user/');
+      } catch (error) {
+        user = null;
+      }
+      const nextUser = {
+        ...(this.$auth.user || {}),
+        ...(user || {}),
+      };
+      if (data.affiliation === null) {
+        nextUser.affiliation = null;
+      } else if (data.affiliationObject && data.affiliationObject.id) {
+        nextUser.affiliation = data.affiliationObject;
+      }
+      this.$auth.setUser(nextUser);
+      state.commit('setAlert', {
+        name: 'profileUpdatedSuccessfully',
+        value: true,
       });
+    } catch (error) {
+      state.commit('setError', (error.response && error.response.data) || true);
+      throw error;
+    }
   },
   async accountDelete(state) {
     await this.$axios
