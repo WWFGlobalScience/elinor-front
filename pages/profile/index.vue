@@ -102,6 +102,9 @@
 
                 <div class="form__row">
                   <div class="input input--multiselect profile-affiliation">
+                    <label for="affiliation" class="label">{{
+                      $t('pages.profile.form.affiliation')
+                    }}</label>
                     <div class="multiselect__wrap">
                       <multiselect
                         v-model="form.affiliation"

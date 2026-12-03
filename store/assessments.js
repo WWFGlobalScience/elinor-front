@@ -529,10 +529,17 @@ export const actions = {
       active: true,
       text: 'statusMessaging.loader.assessments.creatingAssessment',
     });
+    const payload = this.$formDataStringify(form);
+    const affiliation = this.$auth.user && this.$auth.user.affiliation;
+    const organizationId =
+      affiliation && (affiliation.id || affiliation);
+    if (organizationId && !payload.organization) {
+      payload.organization = organizationId;
+    }
     this.$axios({
       method: 'post',
       url: 'v2/assessments/',
-      data: qs.stringify(this.$formDataStringify(form)),
+      data: qs.stringify(payload),
     })
       .then((response) => {
         this.dispatch('popup/popupState', {
