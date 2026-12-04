@@ -1,6 +1,6 @@
 <template>
   <article class="page page--create-account !p-0">
-    <section class="section full-size">
+    <section class="section full-size full-size--scroll">
       <div class="container">
         <div class="card__signin">
           <div>
