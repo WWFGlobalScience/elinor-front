@@ -1,6 +1,6 @@
 <template>
   <MglMap
-    class="min-h-[100vh] relative w-full"
+    class="min-h-[100vh] relative w-full bg-black"
     :accessToken="accessToken"
     :mapStyle="mapStyle"
     :center="coordinates"
@@ -26,7 +26,6 @@
       <MglPopup
         ref="mapPopup"
         :coordinates="coordinates"
-        anchor="top-left"
         :closeButton="true"
         :closeOnClick="true"
       >
@@ -140,7 +139,8 @@ export default {
       mapbox: null,
       accessToken: null,
       mapStyle: 'mapbox://styles/mapbox/satellite-v9',
-      coordinates: [0, 39.014],
+      coordinates: [0, 0],
+      equalEarthZoom: 1,
       maxBounds: [
         [-180, -85],
         [180, 85],
@@ -367,18 +367,32 @@ export default {
         }));
       }
 
-      if (this.range) {
+      const rangeKeys = ['plan', 'build', 'strengthen', 'mantain'];
+      const activeRanges = !this.range
+        ? rangeKeys
+        : Array.isArray(this.range)
+          ? this.range
+          : rangeKeys.indexOf(this.range) !== -1
+            ? [this.range]
+            : rangeKeys;
+      if (activeRanges.length < rangeKeys.length) {
         var ranges = {
           plan: [0, 29],
-          build: [30, 59],
-          strengthen: [60, 89],
-          mantain: [90, 100],
+          build: [29, 59],
+          strengthen: [59, 89],
+          mantain: [89, Infinity],
         };
         filtered = filtered.filter((x) => {
-          const score = Number(x.properties.score) || 0;
-          return (
-            score >= ranges[this.range][0] && score < ranges[this.range][1]
-          );
+          const raw =
+            x.properties.filterScore != null
+              ? x.properties.filterScore
+              : x.properties.score;
+          const score = Number(raw);
+          if (!Number.isFinite(score) || score < 0) return true;
+          return activeRanges.some((key) => {
+            const bounds = ranges[key];
+            return bounds && score >= bounds[0] && score < bounds[1];
+          });
         });
       }
 
@@ -523,7 +537,19 @@ export default {
     async onMapLoaded(e) {
       var map = (this.map = e.map);
       map.setRenderWorldCopies(false);
+      map.setProjection('equalEarth');
       map.setMaxBounds(this.maxBounds);
+      this.fitEqualEarth(true);
+      map.on('resize', () => {
+        const stillAtOverview =
+          Math.abs(map.getZoom() - this.equalEarthZoom) < 0.05;
+        this.fitEqualEarth(stillAtOverview);
+      });
+      map.on('move', () => {
+        if (this.popup.showed && this.popup.coordinates) {
+          this.placePopup(this.popup.coordinates);
+        }
+      });
       map.dragRotate.disable();
       map.touchZoomRotate.disableRotation();
 
@@ -648,6 +674,7 @@ export default {
             const coordinates = feature.geometry.coordinates.slice();
             this.popup.coordinates = coordinates;
             this.popup.showed = true;
+            this.placePopup(coordinates);
             this.popup.assessment =
               this.filteredData.find(
                 (element) =>
@@ -750,6 +777,46 @@ export default {
     setDetail(assessment) {
       this.popup.assessment = assessment;
       this.showDetail();
+    },
+    fitEqualEarth(resetView) {
+      const map = this.map;
+      if (!map) return;
+      const container = map.getContainer();
+      const viewWidth = container.clientWidth;
+      const viewHeight = container.clientHeight;
+      if (!viewWidth || !viewHeight) return;
+
+      const west = map.project([-179.9, 0]);
+      const east = map.project([179.9, 0]);
+      const north = map.project([0, 85]);
+      const south = map.project([0, -85]);
+      const ovalWidth = Math.abs(east.x - west.x);
+      const ovalHeight = Math.abs(south.y - north.y);
+      if (!ovalWidth || !ovalHeight) return;
+
+      const scale = Math.max(viewWidth / ovalWidth, viewHeight / ovalHeight);
+      const zoom = Math.min(map.getZoom() + Math.log2(scale), map.getMaxZoom());
+      this.equalEarthZoom = zoom;
+      map.setMinZoom(zoom);
+      if (resetView) {
+        map.jumpTo({ center: [0, 0], zoom });
+      }
+    },
+    placePopup(coordinates) {
+      const popup = this.$refs.mapPopup && this.$refs.mapPopup.popup;
+      if (!this.map || !popup || !coordinates) return;
+
+      const point = this.map.project(coordinates);
+      const mapWidth = this.map.getContainer().clientWidth;
+      const popupWidth = 250;
+      const anchor =
+        point.x + popupWidth > mapWidth && point.x >= mapWidth - point.x
+          ? 'top-right'
+          : 'top-left';
+
+      if (popup.options.anchor === anchor) return;
+      popup.options.anchor = anchor;
+      if (popup.isOpen()) popup.setLngLat(coordinates);
     },
     showDetail() {
       this.activeCountryList = false;
