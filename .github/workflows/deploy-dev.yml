@@ -26,11 +26,13 @@ jobs:
                 env:
                     BASE_URL: ${{ vars.BASE_URL }}
                     BASE_URL_API: ${{ vars.BASE_URL_API }}
+                    RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
             -   name: Nuxt generate
                 run: yarn generate
                 env:
                     BASE_URL: ${{ vars.BASE_URL }}
                     BASE_URL_API: ${{ vars.BASE_URL_API }}
+                    RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
             -   name: List directory /dist
                 run: ls -la ./dist
             -   name: Show service worker content
