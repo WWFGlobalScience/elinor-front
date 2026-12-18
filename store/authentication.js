@@ -1,6 +1,6 @@
 import Vue from 'vue';
 import { LOCAL_STORAGE_KEY } from '~/config/localStorageKey';
-import { toastApiError } from '~/config/api-error';
+import { setSuppressAuthToasts, toastApiError } from '~/config/api-error';
 
 export const state = () => ({
   error: null,
@@ -301,14 +301,17 @@ export const actions = {
     const authRedirect = this.$auth.options && this.$auth.options.redirect;
     const previousLogout = authRedirect && authRedirect.logout;
     if (authRedirect) authRedirect.logout = false;
+    setSuppressAuthToasts(true);
     try {
-      this.dispatch('popup/popupState', { active: false });
-      await this.$router.replace('/account-deleted');
       if (this.$auth.reset) this.$auth.reset();
       if (process.client) localStorage.removeItem(LOCAL_STORAGE_KEY);
+      this.dispatch('popup/popupState', { active: false });
+      await this.$router.replace('/account-deleted');
+      if (this.$toast && this.$toast.clear) this.$toast.clear();
       await Vue.nextTick();
     } finally {
       if (authRedirect) authRedirect.logout = previousLogout;
+      setTimeout(() => setSuppressAuthToasts(false), 4000);
     }
   },
   async resetProfileUpdatedSuccessfully(state) {
