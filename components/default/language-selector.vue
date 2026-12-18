@@ -132,7 +132,7 @@ export default {
       this.$store.dispatch('surveyquestions/fetchSurveyQuestions');
       // this.toggleLangDropdown();
       this.isLangDropdownOpen = false;
-      console.log('language', language);
+      // console.log('language', language);
       // Show toast notification for language change
       this.languageMessage =
         'You are now viewing this website in ' +

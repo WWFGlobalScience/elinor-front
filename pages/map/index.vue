@@ -405,9 +405,9 @@ export default {
         
         return true;
       });
-      console.log('range', this.range);
-      console.log('country', this.country);
-      console.log('attribute', this.attribute);
+      // console.log('range', this.range);
+      // console.log('country', this.country);
+      // console.log('attribute', this.attribute);
       // console.log('filteredData', filteredData);
       if (
         !filteredData ||
@@ -614,7 +614,7 @@ export default {
               const clusterId = feature.properties.cluster_id;
               const source = map.getSource('pointsSource');
               if (!source) {
-                console.warn('pointsSource not found');
+                // console.warn('pointsSource not found');
                 return;
               }
               
@@ -650,7 +650,7 @@ export default {
                     });
                   }
                 } else {
-                  console.warn('Invalid cluster feature geometry');
+                  // console.warn('Invalid cluster feature geometry');
                 }
               });
               return; // Stop processing after cluster click
@@ -667,7 +667,7 @@ export default {
           if (markerFeatures && markerFeatures.length > 0) {
             const feature = markerFeatures[0];
             if (!feature.geometry || !feature.geometry.coordinates) {
-              console.warn('Invalid feature geometry in click event');
+              // console.warn('Invalid feature geometry in click event');
               return;
             }
 
@@ -692,7 +692,7 @@ export default {
     },
     formatData() {
       var results = [];
-      console.log('data', this.data);
+      // console.log('data', this.data);
       this.data.forEach((feature) => {
         if (
           !feature.geometry ||
@@ -700,7 +700,7 @@ export default {
           !Array.isArray(feature.geometry.coordinates) ||
           feature.geometry.coordinates.length <= 0
         ) {
-          console.warn('Invalid feature geometry, skipping:', feature);
+          // console.warn('Invalid feature geometry, skipping:', feature);
           return;
         }
 
@@ -712,7 +712,7 @@ export default {
             typeof feature.geometry.coordinates[0] !== 'number' ||
             typeof feature.geometry.coordinates[1] !== 'number'
           ) {
-            console.warn('Invalid Point coordinates, skipping:', feature);
+            // console.warn('Invalid Point coordinates, skipping:', feature);
             return;
           }
 
@@ -726,10 +726,10 @@ export default {
             !Array.isArray(feature.geometry.coordinates) ||
             feature.geometry.coordinates.length === 0
           ) {
-            console.warn(
-              'Invalid MultiPolygon coordinates, skipping:',
-              feature,
-            );
+            // console.warn(
+            //   'Invalid MultiPolygon coordinates, skipping:',
+            //   feature,
+            // );
             return;
           }
 
@@ -762,11 +762,11 @@ export default {
             results.push(polygonWithProps);
             results.push(centerWithProps);
           } catch (error) {
-            console.error(
-              'Error processing MultiPolygon feature:',
-              error,
-              feature,
-            );
+            // console.error(
+            //   'Error processing MultiPolygon feature:',
+            //   error,
+            //   feature,
+            // );
           }
         }
       });
@@ -827,13 +827,13 @@ export default {
 
       // Safety check: ensure map is available
       if (!this.map) {
-        console.warn('Map not yet loaded, skipping map operations');
+        // console.warn('Map not yet loaded, skipping map operations');
         return;
       }
 
       // Safety check: ensure assessment data is available
       if (!this.popup.assessment || !this.popup.assessment.geometry) {
-        console.warn('No valid assessment geometry available');
+        // console.warn('No valid assessment geometry available');
         return;
       }
 
@@ -897,9 +897,9 @@ export default {
         });
         this.getCountryGeoJson(country);
       } else {
-        console.warn(
-          'No valid assessment data available for country selection',
-        );
+        // console.warn(
+        //   'No valid assessment data available for country selection',
+        // );
         this.getCountryGeoJson(null);
       }
     },
@@ -911,7 +911,7 @@ export default {
     getCountryGeoJson(country) {
       // Safety check: ensure map is available
       if (!this.map) {
-        console.warn('Map not yet loaded, skipping country GeoJSON update');
+        // console.warn('Map not yet loaded, skipping country GeoJSON update');
         return;
       }
 
@@ -946,16 +946,16 @@ export default {
                 },
               });
             } else {
-              console.warn(
-                'Invalid GeoJSON coordinates received for country:',
-                country.code,
-                json,
-              );
+              // console.warn(
+              //   'Invalid GeoJSON coordinates received for country:',
+              //   country.code,
+              //   json,
+              // );
               this.updateCountrySourceData([]);
             }
           })
           .catch((error) => {
-            console.error('Error fetching country GeoJSON:', error);
+            // console.error('Error fetching country GeoJSON:', error);
             this.updateCountrySourceData([]);
           });
       } else {
@@ -1021,7 +1021,7 @@ export default {
           }
         });
       } catch (error) {
-        console.warn('Error during map cleanup:', error);
+        // console.warn('Error during map cleanup:', error);
       }
     }
   },

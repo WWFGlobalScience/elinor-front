@@ -54,11 +54,8 @@
                 placeholder=""
                 :value="values.strengths_explanation"
                 :maxlength="maxLength"
-                @input="
-                  values.strengths_explanation = $event.target.value;
-                  save('strengths_explanation', $event.target.value);
-                "
-                @change="save('strengths_explanation', $event.target.value)"
+                @input="onFieldInput('strengths_explanation', $event.target.value)"
+                @change="saveNow('strengths_explanation', $event.target.value)"
               ></textarea>
               <div class="character-counter">
                 {{ charCount('strengths_explanation') }} / {{ maxLength }}
@@ -101,11 +98,8 @@
                 placeholder=""
                 :value="values.needs_explanation"
                 :maxlength="maxLength"
-                @input="
-                  values.needs_explanation = $event.target.value;
-                  save('needs_explanation', $event.target.value);
-                "
-                @change="save('needs_explanation', $event.target.value)"
+                @input="onFieldInput('needs_explanation', $event.target.value)"
+                @change="saveNow('needs_explanation', $event.target.value)"
               ></textarea>
               <div class="character-counter">
                 {{ charCount('needs_explanation') }} / {{ maxLength }}
@@ -131,11 +125,8 @@
                 placeholder=""
                 :value="values.context"
                 :maxlength="maxLength"
-                @input="
-                  values.context = $event.target.value;
-                  save('context', $event.target.value);
-                "
-                @change="save('context', $event.target.value)"
+                @input="onFieldInput('context', $event.target.value)"
+                @change="saveNow('context', $event.target.value)"
               ></textarea>
               <div class="character-counter">
                 {{ charCount('context') }} / {{ maxLength }}
@@ -212,6 +203,9 @@ export default {
         needs_explanation: '',
         context: '',
       },
+      saveDelay: 600,
+      saveTimers: {},
+      pendingSaves: {},
     };
   },
   computed: {
@@ -255,6 +249,9 @@ export default {
     this.values.needs_explanation = this.assessment.needs_explanation;
     this.values.context = this.assessment.context;
   },
+  beforeDestroy() {
+    Object.keys(this.pendingSaves).forEach((field) => this.flushSave(field));
+  },
   methods: {
     ...mapActions({
       fetchAssessment: 'assessments/fetchAssessment',
@@ -273,9 +270,31 @@ export default {
         this.assessment.context !== ''
       );
     },
-    save(field, value) {
+    onFieldInput(field, value) {
+      this.values[field] = value;
+      this.syncReportForm(field, value);
+      this.pendingSaves[field] = value;
+      clearTimeout(this.saveTimers[field]);
+      this.saveTimers[field] = setTimeout(() => {
+        this.flushSave(field);
+      }, this.saveDelay);
+    },
+    saveNow(field, value) {
+      this.values[field] = value;
+      this.syncReportForm(field, value);
+      this.pendingSaves[field] = value;
+      this.flushSave(field);
+    },
+    flushSave(field) {
+      if (!Object.prototype.hasOwnProperty.call(this.pendingSaves, field)) {
+        return;
+      }
+      const value = this.pendingSaves[field];
+      delete this.pendingSaves[field];
+      clearTimeout(this.saveTimers[field]);
       this.editAssessmentField({ field, value, id: this.id });
-      // Keep form object in sync for report generation
+    },
+    syncReportForm(field, value) {
       if (field === 'strengths_explanation') {
         this.form.strengths = value;
       } else if (field === 'needs_explanation') {

@@ -215,19 +215,19 @@ export const actions = {
         await Promise.all(
           cacheNames.map((cacheName) => caches.delete(cacheName)),
         );
-        console.log('Workbox caches cleared on logout');
+        // console.log('Workbox caches cleared on logout');
 
         // Unregister all service workers
         const registrations = await navigator.serviceWorker.getRegistrations();
         await Promise.all(
           registrations.map((registration) => registration.unregister()),
         );
-        console.log('Service workers unregistered on logout');
+        // console.log('Service workers unregistered on logout');
       } catch (error) {
-        console.error(
-          'Error clearing caches or unregistering service workers:',
-          error,
-        );
+        // console.error(
+        //   'Error clearing caches or unregistering service workers:',
+        //   error,
+        // );
       }
     }
 
@@ -280,19 +280,36 @@ export const actions = {
       throw error;
     }
   },
-  async accountDelete(state) {
-    await this.$axios
-      .$delete('rest-auth/user/')
-      .then((response) => {
-        this.$auth.logout();
-        this.dispatch('popup/popupState', {
-          active: false,
-        });
-        this.$router.push(`/status/account-deleted-successfully`);
-      })
-      .catch((error) => {
-        state.commit('setError', true);
-      });
+  async accountDelete(state, password) {
+    const response = await this.$axios.$post('rest-auth/user/anonymize/', {
+      password,
+    });
+    const email = (this.$auth.user && this.$auth.user.email) || '';
+    if (process.client) {
+      sessionStorage.setItem(
+        'elinor.accountDeleted',
+        JSON.stringify({
+          email,
+          soleAdminAssessments: response.sole_admin_assessments || [],
+        }),
+      );
+    }
+    // The token is already invalid. Clear it locally and do not call logout.
+    // Resetting auth on a protected page sends the user to the logout
+    // homepage. Open the confirmation page first, and keep that redirect
+    // off until the logged-in watcher has run.
+    const authRedirect = this.$auth.options && this.$auth.options.redirect;
+    const previousLogout = authRedirect && authRedirect.logout;
+    if (authRedirect) authRedirect.logout = false;
+    try {
+      this.dispatch('popup/popupState', { active: false });
+      await this.$router.replace('/account-deleted');
+      if (this.$auth.reset) this.$auth.reset();
+      if (process.client) localStorage.removeItem(LOCAL_STORAGE_KEY);
+      await Vue.nextTick();
+    } finally {
+      if (authRedirect) authRedirect.logout = previousLogout;
+    }
   },
   async resetProfileUpdatedSuccessfully(state) {
     state.commit('setAlert', {

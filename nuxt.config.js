@@ -36,11 +36,11 @@ export default async () => {
       });
     }
   } catch (error) {
-    console.warn(
-      '⚠️  Failed to fetch active languages from API:',
-      error.message,
-    );
-    console.warn('   Falling back to default locale: en');
+    // console.warn(
+    //   '⚠️  Failed to fetch active languages from API:',
+    //   error.message,
+    // );
+    // console.warn('   Falling back to default locale: en');
     // Fallback to English if API is unavailable
     if (fs.existsSync(langDir + 'en/translations.json')) {
       locales.push({
@@ -213,7 +213,7 @@ export default async () => {
     'google-gtag': {
       id: 'G-51J4H4V6HK',
       config: {
-        anonymize_ip: false,
+        anonymize_ip: true,
         send_page_view: false,
       },
       debug: false,
@@ -221,11 +221,11 @@ export default async () => {
     },
     publicRuntimeConfig: {
       recaptcha: {  
-        siteKey: '6LezqLQgAAAAAPYyaUpHoZfIIMCLyQhqs_4dSfUj',
+        siteKey: process.env.RECAPTCHA_SITE_KEY,
         version: 3,
       },
-      mapboxAccessToken: process.env.MAPBOX_ACCESS_TOKEN || 'pk.eyJ1IjoiYWRyaWFhbG9zIiwiYSI6ImNrNXoybGpqdTBweGszbG5qNmEwNzJ1dzAifQ.6mtLHsiBciOXdPVRMY3fuQ',
-      offlineMode: 'true', // Only enabled if explicitly set to 'true', defaults to false
+      mapboxAccessToken: process.env.MAPBOX_ACCESS_TOKEN,
+      offlineMode: process.env.OFFLINE_MODE === 'true', // boolean; only enabled when OFFLINE_MODE=true
     },
     vue: {
       config: {

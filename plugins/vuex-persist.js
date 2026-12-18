@@ -9,7 +9,7 @@ export default ({ store }) => {
         try {
           return localStorage.getItem(key);
         } catch (error) {
-          console.warn('Failed to get item from localStorage:', error);
+          // console.warn('Failed to get item from localStorage:', error);
           return null;
         }
       },
@@ -18,21 +18,21 @@ export default ({ store }) => {
           localStorage.setItem(key, value);
         } catch (error) {
           if (error.name === 'QuotaExceededError') {
-            console.warn(
-              'localStorage quota exceeded, clearing old data and retrying...',
-            );
+            // console.warn(
+            //   'localStorage quota exceeded, clearing old data and retrying...',
+            // );
             try {
               // Clear old data and retry
               localStorage.clear();
               localStorage.setItem(key, value);
             } catch (retryError) {
-              console.error(
-                'Failed to save to localStorage even after clearing:',
-                retryError,
-              );
+              // console.error(
+              //   'Failed to save to localStorage even after clearing:',
+              //   retryError,
+              // );
             }
           } else {
-            console.error('Failed to save to localStorage:', error);
+            // console.error('Failed to save to localStorage:', error);
           }
         }
       },
@@ -40,7 +40,7 @@ export default ({ store }) => {
         try {
           localStorage.removeItem(key);
         } catch (error) {
-          console.warn('Failed to remove item from localStorage:', error);
+          // console.warn('Failed to remove item from localStorage:', error);
         }
       },
     },

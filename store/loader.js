@@ -38,9 +38,6 @@ export const mutations = {
   setErrorOccurred(state, value) {
     state.loader.errorOccurred = value;
   },
-  setErrorOccurred(state, value) {
-    state.loader.errorOccurred = value;
-  },
 };
 
 export const actions = {

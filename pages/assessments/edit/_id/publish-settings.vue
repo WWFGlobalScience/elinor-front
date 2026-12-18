@@ -4,7 +4,7 @@
       <div>
         {{ $t('pages.assessments.edit.tabs.publish-settings.title') }}
       </div>
-      <template v-if="assessment.status === 90">
+      <template v-if="assessment.status === assessmentStatus.inProgress">
         <div class="publish__layout">
           <div class="publish__num">
             <div class="flex items-center">
@@ -93,7 +93,7 @@
             class="publish__num"
             :class="{
               disabled:
-                assessment.status !== 10 && assessment.data_policy !== 90,
+                assessment.status !== assessmentStatus.finalized && assessment.data_policy !== dataPolicy.published,
             }"
           >
             <div class="flex items-center">
@@ -108,7 +108,7 @@
             </div>
           </div>
           <div
-            v-if="assessment.status === 10 && assessment.data_policy === 90"
+            v-if="assessment.status === assessmentStatus.finalized && assessment.data_policy === dataPolicy.published"
             class="publish__content"
           >
             <div class="py-6">
@@ -142,7 +142,7 @@
                     type="button"
                     class="btn btn--opacity--child"
                     :class="{
-                      disabled: assessment.status === 90,
+                      disabled: assessment.status === assessmentStatus.inProgress,
                     }"
                     @click="submitPublish"
                   >
@@ -158,7 +158,7 @@
             </div>
           </div>
           <div
-            v-if="assessment.status === 10 && assessment.data_policy === 90"
+            v-if="assessment.status === assessmentStatus.finalized && assessment.data_policy === dataPolicy.published"
             class="publish__content"
           >
             <div class="py-6">
@@ -227,10 +227,17 @@
 
 <script>
 import { mapActions, mapState } from 'vuex';
+import { assessmentStatus, dataPolicy } from '~/config/assessment-status';
 
 export default {
   name: 'assessment-edit-publish-settings',
   layout: 'assessment-edit',
+  data() {
+    return {
+      assessmentStatus,
+      dataPolicy,
+    };
+  },
   computed: {
     ...mapState({
       assessment: (state) => state.assessments.assessment,
@@ -247,7 +254,7 @@ export default {
       this.finalize(this.assessment.id);
     },
     submitPublish() {
-      if (this.assessment.status === 10) {
+      if (this.assessment.status === assessmentStatus.finalized) {
         const onConfirm = () => {
           this.publish(this.assessment.id);
         };

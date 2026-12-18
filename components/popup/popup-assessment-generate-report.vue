@@ -37,6 +37,7 @@ import { mapActions, mapState } from 'vuex';
 
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
+import { assessmentStatus } from '~/config/assessment-status';
 
 export default {
   name: 'popup-assessment-generate-report',
@@ -67,7 +68,7 @@ export default {
     this.form.needs = this.assessment.needs_explanation;
     this.form.context = this.assessment.context;
     // console.log(this.assessment);
-    if (this.assessment.status === 10) {
+    if (this.assessment.status === assessmentStatus.finalized) {
       this.isPublish = true;
     }
     if (
@@ -127,7 +128,7 @@ export default {
       });
     },
     saveFieldsForReportGeneration() {
-      console.log(this.form);
+      // console.log(this.form);
       return Promise.resolve();
     },
     async downloadPdf() {
@@ -206,7 +207,7 @@ export default {
           text: '',
         });
       } catch (error) {
-        console.error('PDF generation error:', error);
+        // console.error('PDF generation error:', error);
         this.isReportGenerating = false;
         this.$store.dispatch('loader/loaderState', {
           active: false,

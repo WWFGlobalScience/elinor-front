@@ -70,7 +70,7 @@ export default {
         .filter((country) => this.mapCountries.indexOf(country.name) !== -1)
         .map((country) => country.code);
 
-      console.log('attributes', this.attributes);
+      // console.log('attributes', this.attributes);
       //   console.log('englishCountries', englishCountries);
       // console.log('localeCountries', localeCountries);
       // console.log('mapCountries', this.mapCountries);

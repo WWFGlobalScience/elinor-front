@@ -158,6 +158,27 @@
                 </div>
               </fieldset>
             </form>
+            <div v-if="canDeleteAccount" class="delete-account">
+              <h2 class="delete-account__title">
+                {{ $t('pages.profile.deleteAccount.title') }}
+              </h2>
+              <div class="delete-account__copy">
+                <p class="delete-account__heading">
+                  {{ $t('pages.profile.deleteAccount.heading') }}
+                </p>
+                <ul>
+                  <li>{{ $t('pages.profile.deleteAccount.bullet1') }}</li>
+                  <li>{{ $t('pages.profile.deleteAccount.bullet2') }}</li>
+                </ul>
+              </div>
+              <button
+                type="button"
+                class="btn btn--md"
+                @click="openDeleteAccount"
+              >
+                {{ $t('pages.profile.deleteAccount.button') }}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -189,6 +210,10 @@ export default {
       alerts: (state) => state.authentication.alerts,
       organizations: (state) => state.organizations.list,
     }),
+    canDeleteAccount() {
+      const user = this.$auth.user || {};
+      return !user.is_staff && !user.is_superuser;
+    },
   },
   mounted() {
     this.loadAffiliation();
@@ -249,6 +274,12 @@ export default {
       this.form.affiliation = organization;
       this.affiliationKnown = true;
     },
+    openDeleteAccount() {
+      this.popupState({
+        active: true,
+        component: 'popup-delete-account',
+      });
+    },
     onSubmit(event) {
       event.preventDefault();
       const payload = {
@@ -285,3 +316,48 @@ export default {
   },
 };
 </script>
+
+<style lang="scss" scoped>
+.delete-account {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 32px;
+}
+.delete-account__title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 600;
+  color: #9c9c9c;
+}
+.delete-account__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+.delete-account__heading {
+  margin: 0;
+  font-size: 16px;
+  line-height: 30px;
+  font-weight: 600;
+  color: #2e2e2e;
+}
+.delete-account ul {
+  margin: 0;
+  padding-left: 24px;
+  list-style: disc;
+  color: #2e2e2e;
+  font-size: 16px;
+  line-height: 30px;
+  font-weight: 500;
+  li {
+    list-style: disc;
+  }
+  li + li {
+    margin-top: 8px;
+  }
+}
+</style>
