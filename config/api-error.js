@@ -2,6 +2,16 @@ import { isOfflineModeEnabled } from '~/config/offline-mode';
 
 const VALIDATION_STATUSES = [400, 422];
 
+let suppressAuthToasts = false;
+
+export function setSuppressAuthToasts(value) {
+  suppressAuthToasts = value;
+}
+
+export function authToastsSuppressed() {
+  return suppressAuthToasts;
+}
+
 export function isValidationError(error) {
   const status = error && error.response && error.response.status;
   return VALIDATION_STATUSES.includes(status);
@@ -30,6 +40,7 @@ export function getApiErrorTextKey(error, offlineModeEnabled) {
 }
 
 export function toastApiError(ctx, error) {
+  if (suppressAuthToasts) return;
   if (!error || error._toastShown) return;
   error._toastShown = true;
 

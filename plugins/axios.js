@@ -1,4 +1,9 @@
-import { isValidationError, toastApiError } from '~/config/api-error';
+import {
+  authToastsSuppressed,
+  isValidationError,
+  setSuppressAuthToasts,
+  toastApiError,
+} from '~/config/api-error';
 
 let isHandling401 = false;
 
@@ -10,6 +15,7 @@ export default function ({ $axios, app, store }) {
     app.$auth.$storage.watchState('loggedIn', (loggedIn) => {
       if (loggedIn) {
         isHandling401 = false;
+        setSuppressAuthToasts(false);
       }
     });
   }
@@ -21,6 +27,11 @@ export default function ({ $axios, app, store }) {
     // Use disableLoader mutation directly to forcefully set active to 0 (not decrement counter)
     // This prevents issues when multiple API calls are active simultaneously
     store.commit('loader/disableLoader');
+    // Follow-up requests after account deletion use a token the server
+    // already invalidated. Don't treat that as a logout or an error toast.
+    if (authToastsSuppressed()) {
+      throw error;
+    }
     // Set error flag to prevent loader from being reactivated by other pending requests
     store.commit('loader/setErrorOccurred', true);
 
