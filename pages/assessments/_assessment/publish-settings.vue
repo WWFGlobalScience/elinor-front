@@ -7,7 +7,7 @@
         </h1>
       </div>
 
-      <template v-if="assessment.status === 90">
+      <template v-if="assessment.status === assessmentStatus.inProgress">
         <div class="publish__layout">
           <div class="publish__num">
             <div class="flex items-center">
@@ -168,7 +168,7 @@
                 type="button"
                 class="btn btn--md"
                 :class="{
-                  disabled: assessment.status === 90,
+                  disabled: assessment.status === assessmentStatus.inProgress,
                 }"
                 @click="submitPublish"
               >
@@ -235,10 +235,17 @@
 
 <script>
 import { mapActions, mapState } from 'vuex';
+import { assessmentStatus, dataPolicy } from '~/config/assessment-status';
 
 export default {
   name: 'assessment-edit-publish-settings',
   layout: 'assessment-edit',
+  data() {
+    return {
+      assessmentStatus,
+      dataPolicy,
+    };
+  },
   computed: {
     ...mapState({
       assessment: (state) => state.assessments.assessment,
@@ -255,7 +262,7 @@ export default {
       this.finalize(this.assessment.id);
     },
     submitPublish() {
-      if (this.assessment.status === 10) {
+      if (this.assessment.status === assessmentStatus.finalized) {
         const onConfirm = () => {
           this.publish(this.assessment.id);
         };
@@ -284,16 +291,18 @@ export default {
     },
     isPublished() {
       return (
-        this.assessment.status === 10 && this.assessment.data_policy === 90
+        this.assessment.status === assessmentStatus.finalized &&
+        this.assessment.data_policy === dataPolicy.published
       );
     },
     isUnpublished() {
       return (
-        this.assessment.status === 10 && this.assessment.data_policy === 10
+        this.assessment.status === assessmentStatus.finalized &&
+        this.assessment.data_policy === dataPolicy.unpublished
       );
     },
     isNotFinalized() {
-      return this.assessment.status === 90;
+      return this.assessment.status === assessmentStatus.inProgress;
     },
   },
 };

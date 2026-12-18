@@ -21,6 +21,7 @@
 
 <script>
 import { mapActions } from 'vuex';
+import { assessmentStatus } from '~/config/assessment-status';
 
 export default {
   name: 'layout-assessment-edit',
@@ -42,7 +43,7 @@ export default {
   },
   watch: {
     assessment(assessment) {
-      if (assessment && assessment.status === 10) {
+      if (assessment && assessment.status === assessmentStatus.finalized) {
         this.$router.push(`/assessments/${this.$route.params.id}/info`);
       }
     },

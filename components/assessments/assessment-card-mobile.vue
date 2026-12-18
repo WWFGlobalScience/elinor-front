@@ -6,7 +6,7 @@
   >
     <div class="badge-area">
       <div
-        v-if="assessment.status == 10"
+        v-if="assessment.status == assessmentStatus.finalized"
         class="badge"
         :class="'bg-' + badgeColor"
       >
@@ -20,13 +20,13 @@
     <div class="content-area">
       <div class="status-row">
         <div
-          v-if="assessment.data_policy === 90 && assessment.status === 10"
+          v-if="assessment.data_policy === dataPolicy.published && assessment.status === assessmentStatus.finalized"
           class="assessment-status status--published"
         >
           <span class="text">{{ $t('pages.assessments.published') }}</span>
         </div>
         <div
-          v-if="assessment.data_policy === 10 && assessment.status === 10"
+          v-if="assessment.data_policy === dataPolicy.unpublished && assessment.status === assessmentStatus.finalized"
           class="assessment-status status--ready"
         >
           <span class="text">
@@ -66,7 +66,7 @@
             <span class="text"
               >100% {{ $t('pages.assessments.readyToPublish') }}</span
             >
-            <span v-if="assessment.status === 80" class="test-flag">{{
+            <span v-if="assessment.status === assessmentStatus.test" class="test-flag">{{
               $t('pages.assessments.testFlag')
             }}</span>
           </div>
@@ -84,7 +84,7 @@
               {{ completionPercentage }}%
               {{ $t('pages.assessments.toCompleted') }}
             </span>
-            <span v-if="assessment.status === 80" class="test-flag">{{
+            <span v-if="assessment.status === assessmentStatus.test" class="test-flag">{{
               $t('pages.assessments.testFlag')
             }}</span>
           </div>
@@ -122,6 +122,7 @@
 <script>
 import { calculateProgress } from '~/config/assessment-progress';
 import { isAssessmentObserver } from '~/config/assessment-roles';
+import { assessmentStatus, dataPolicy } from '~/config/assessment-status';
 
 export default {
   name: 'assessment-card-mobile',
@@ -130,6 +131,12 @@ export default {
       type: Object,
       required: true,
     },
+  },
+  data() {
+    return {
+      assessmentStatus,
+      dataPolicy,
+    };
   },
   computed: {
     badgeColor() {
@@ -141,11 +148,14 @@ export default {
       );
     },
     isInProgress() {
-      return this.assessment.status === 90 || this.assessment.status === 80;
+      return (
+        this.assessment.status === assessmentStatus.inProgress ||
+        this.assessment.status === assessmentStatus.test
+      );
     },
     autoDeleteLabel() {
       const assessment = this.assessment;
-      if (!assessment || assessment.status !== 80 || !assessment.created_on) {
+      if (!assessment || assessment.status !== assessmentStatus.test || !assessment.created_on) {
         return '';
       }
       const created = this.$moment(assessment.created_on);
@@ -167,13 +177,13 @@ export default {
     linkTo() {
       if (
         !this.$auth.loggedIn ||
-        this.assessment.status === 10 ||
+        this.assessment.status === assessmentStatus.finalized ||
         isAssessmentObserver(this.$auth, this.assessment)
       ) {
         return `/assessments/${this.assessment.id}/info`;
       } else if (
         this.$auth.loggedIn ||
-        this.assessment.status !== 10 ||
+        this.assessment.status !== assessmentStatus.finalized ||
         !isAssessmentObserver(this.$auth, this.assessment)
       ) {
         return `/assessments/edit/${this.assessment.id}/assessment-data`;

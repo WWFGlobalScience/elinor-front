@@ -18,7 +18,7 @@ const unusedKeys = [];
 for (const key of keys) {
   exec(`grep -rnw "${key}" ./components ./pages ./store`, (error) => {
     if (error) {
-      console.log(key);
+      // console.log(key);
     }
   });
 }

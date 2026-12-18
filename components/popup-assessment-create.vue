@@ -129,7 +129,7 @@
                   }}
                 </span>
               </label>
-              <input type="hidden" name="status" value="80" />
+              <input type="hidden" name="status" :value="assessmentStatus.test" />
             </template>
           </div>
         </div>
@@ -156,6 +156,7 @@
 <script>
 import Multiselect from 'vue-multiselect';
 import { mapActions } from 'vuex';
+import { assessmentStatus } from '~/config/assessment-status';
 export default {
   name: 'popup-assessment-create',
   data() {
@@ -171,6 +172,7 @@ export default {
       minNameLength: 20,
       isTestAssessment: false,
       acknowledgeDeletion: false,
+      assessmentStatus,
     };
   },
   methods: {

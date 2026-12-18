@@ -26,7 +26,7 @@ export const actions = {
       }
       state.commit('setList', translatedCountries);
     } catch (e) {
-      console.error(e);
+      // console.error(e);
     }
   },
   async fetchCountries(state) {

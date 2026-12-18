@@ -7,9 +7,83 @@ import {
   required_fields,
 } from '~/config/assessment-progress';
 import moment from 'moment';
+import { assessmentStatus, dataPolicy } from '~/config/assessment-status';
 
 // TTL for countries data cache (5 minutes in milliseconds)
 const COUNTRIES_DATA_TTL = 5 * 60 * 1000;
+
+async function refreshAggregateReport(vm, store) {
+  try {
+    const filters = store.state.aggregateReport.filters;
+
+    let queryParams = [];
+
+    // if (filters.year) {
+    //     queryParams.push(`year=${filters.year}`);
+    // }
+
+    if (filters.type) {
+      queryParams.push(`collection_method=${filters.type.id}`);
+    }
+    const queryParamsString = `&${queryParams.join('&')}`;
+    const requests = [];
+
+    for (const managementArea of filters.managementAreas) {
+      requests.push(
+        vm.$axios.get(
+          `v2/reports/assessments/?limit=99999&management_area=${managementArea.id}${queryParamsString}`,
+        ),
+      );
+    }
+
+    for (const country of filters.countries) {
+      requests.push(
+        vm.$axios.get(
+          `v2/reports/assessments/?limit=99999&management_area_countries=${country.code}${queryParamsString}`,
+        ),
+      );
+    }
+
+    for (const year of filters.year) {
+      requests.push(
+        vm.$axios.get(
+          `v2/reports/assessments/?limit=99999&year=${year}${queryParamsString}`,
+        ),
+      );
+    }
+
+    if (
+      filters.managementAreas.length === 0 &&
+      filters.countries.length === 0 &&
+      filters.year.length === 0 &&
+      filters.type
+    ) {
+      requests.push(
+        vm.$axios.get(
+          `v2/reports/assessments/?limit=99999&${queryParamsString}`,
+        ),
+      );
+    }
+
+    const responses = await Promise.all(requests);
+    let results = [];
+    for (const response of responses) {
+      results = results.concat(response.data.results);
+    }
+
+    const processed = [];
+    const withoutDuplicates = results.filter((result) => {
+      if (processed.indexOf(result.id) === -1) {
+        processed.push(result.id);
+        return true;
+      }
+    });
+
+    store.commit('assessmentAggregateReport', withoutDuplicates);
+  } catch (error) {
+    toastApiError(vm, error);
+  }
+}
 
 export const state = () => ({
   list: [],
@@ -680,11 +754,11 @@ export const actions = {
       await this.$axios({
         method: 'patch',
         url: `/v2/assessments/${id}/`,
-        data: { data_policy: 90, published_version },
+        data: { data_policy: dataPolicy.published, published_version },
       });
       state.commit('setAssessmentField', {
         field: 'data_policy',
-        value: 90,
+        value: dataPolicy.published,
       });
       state.commit('setLastEdit');
       this.$toast.success(
@@ -693,7 +767,7 @@ export const actions = {
         ),
       );
       setTimeout(() => {
-        window.location.href = `/assessments/${id}/publish-settings`;
+        this.$router.push(`/assessments/${id}/publish-settings`);
       }, 1000);
     } catch (error) {
       toastApiError(this, error);
@@ -717,12 +791,12 @@ export const actions = {
     this.$axios({
       method: 'patch',
       url: `/v2/assessments/${id}/`,
-      data: { data_policy: 10 },
+      data: { data_policy: dataPolicy.unpublished },
     })
       .then(() => {
         state.commit('setAssessmentField', {
           field: 'data_policy',
-          value: 10,
+          value: dataPolicy.unpublished,
         });
         state.commit('setLastEdit');
         this.$toast.success(
@@ -731,7 +805,7 @@ export const actions = {
           ),
         );
         setTimeout(() => {
-          window.location.href = `/assessments/${id}/publish-settings`;
+          this.$router.push(`/assessments/${id}/publish-settings`);
         }, 1000);
       })
       .catch(() => {
@@ -757,12 +831,12 @@ export const actions = {
     this.$axios({
       method: 'patch',
       url: `/v2/assessments/${id}/`,
-      data: { status: 10 },
+      data: { status: assessmentStatus.finalized },
     })
       .then((response) => {
         state.commit('setAssessmentField', {
           field: 'status',
-          value: 10,
+          value: assessmentStatus.finalized,
         });
         state.commit('setLastEdit');
         this.dispatch('popup/popupState', { active: false });
@@ -1083,129 +1157,12 @@ export const actions = {
 
   async filterAggregateReport(store, { field, value }) {
     store.commit('filterAggregateReport', { field, value });
-    try {
-      const filters = { ...store.state.aggregateReport.filters };
-      filters[field] = value;
-
-      let queryParams = [];
-
-      // if (filters.year) {
-      //     queryParams.push(`year=${filters.year}`);
-      // }
-
-      if (filters.type) {
-        queryParams.push(`collection_method=${filters.type.id}`);
-      }
-      const queryParamsString = `&${queryParams.join('&')}`;
-      let results = [];
-      for (const managementArea of filters.managementAreas) {
-        const response = await this.$axios.get(
-          `v2/reports/assessments/?limit=99999&management_area=${managementArea.id}${queryParamsString}`,
-        );
-        results = results.concat(response.data.results);
-      }
-
-      for (const country of filters.countries) {
-        const response = await this.$axios.get(
-          `v2/reports/assessments/?limit=99999&management_area_countries=${country.code}${queryParamsString}`,
-        );
-        results = results.concat(response.data.results);
-      }
-
-      for (const year of filters.year) {
-        const response = await this.$axios.get(
-          `v2/reports/assessments/?limit=99999&year=${year}${queryParamsString}`,
-        );
-        results = results.concat(response.data.results);
-      }
-
-      if (
-        filters.managementAreas.length === 0 &&
-        filters.countries.length === 0 &&
-        filters.year.length === 0 &&
-        filters.type
-      ) {
-        const response = await this.$axios.get(
-          `v2/reports/assessments/?limit=99999&${queryParamsString}`,
-        );
-        results = results.concat(response.data.results);
-      }
-
-      const processed = [];
-      const withoutDuplicates = results.filter((result) => {
-        if (processed.indexOf(result.id) === -1) {
-          processed.push(result.id);
-          return true;
-        }
-      });
-
-      store.commit('assessmentAggregateReport', withoutDuplicates);
-    } catch (error) {
-      toastApiError(this, error);
-    }
+    await refreshAggregateReport(this, store);
   },
 
   async removeFilterAggregateReport(store, { field, index }) {
     store.commit('removeFilterAggregateReport', { field, index });
-    try {
-      const filters = store.state.aggregateReport.filters;
-
-      let queryParams = [];
-
-      // if (filters.year) {
-      //     queryParams.push(`year=${filters.year}`);
-      // }
-
-      if (filters.type) {
-        queryParams.push(`collection_method=${filters.type.id}`);
-      }
-      const queryParamsString = `&${queryParams.join('&')}`;
-      let results = [];
-      for (const managementArea of filters.managementAreas) {
-        const response = await this.$axios.get(
-          `v2/reports/assessments/?limit=99999&management_area=${managementArea.id}${queryParamsString}`,
-        );
-        results = results.concat(response.data.results);
-      }
-
-      for (const country of filters.countries) {
-        const response = await this.$axios.get(
-          `v2/reports/assessments/?limit=99999&management_area_countries=${country.code}${queryParamsString}`,
-        );
-        results = results.concat(response.data.results);
-      }
-
-      for (const year of filters.year) {
-        const response = await this.$axios.get(
-          `v2/reports/assessments/?limit=99999&year=${year}${queryParamsString}`,
-        );
-        results = results.concat(response.data.results);
-      }
-
-      if (
-        filters.managementAreas.length === 0 &&
-        filters.countries.length === 0 &&
-        filters.year.length === 0 &&
-        filters.type
-      ) {
-        const response = await this.$axios.get(
-          `v2/reports/assessments/?limit=99999&${queryParamsString}`,
-        );
-        results = results.concat(response.data.results);
-      }
-
-      const processed = [];
-      const withoutDuplicates = results.filter((result) => {
-        if (processed.indexOf(result.id) === -1) {
-          processed.push(result.id);
-          return true;
-        }
-      });
-
-      store.commit('assessmentAggregateReport', withoutDuplicates);
-    } catch (error) {
-      toastApiError(this, error);
-    }
+    await refreshAggregateReport(this, store);
   },
   reset(state) {
     state.dispatch('fetchAssessments');
@@ -1215,7 +1172,7 @@ export const actions = {
     state.dispatch('fetchAssessments');
   },
   removeFilter(state, filterName) {
-    state.commit('addFilter', filterName);
+    state.commit('removeFilter', filterName);
     state.dispatch('fetchAssessments');
   },
   search(state, search) {
@@ -1241,9 +1198,9 @@ export const actions = {
     // Only allow offline mode if feature flag is enabled
     // process.env.OFFLINE_MODE defaults to true unless explicitly set to 'false'
     if (process.env.OFFLINE_MODE === 'false') {
-      console.warn(
-        'Offline mode is disabled. Remove OFFLINE_MODE=false or set OFFLINE_MODE=true in .env to enable.',
-      );
+      // console.warn(
+      //   'Offline mode is disabled. Remove OFFLINE_MODE=false or set OFFLINE_MODE=true in .env to enable.',
+      // );
       return;
     }
     state.dispatch('layout/setOffline', { isOffline: true }, { root: true });
@@ -1257,13 +1214,13 @@ export const actions = {
       id: state.state.assessment.id,
     });
   },
-  async setOnline(state) {
+  async setOnline(state) {  
     // Only allow online mode if feature flag is enabled
     // process.env.OFFLINE_MODE defaults to true unless explicitly set to 'false'
     if (process.env.OFFLINE_MODE === 'false') {
-      console.warn(
-        'Offline mode is disabled. Set OFFLINE_MODE=true in .env to enable.',
-      );
+      // console.warn(
+      //   'Offline mode is disabled. Set OFFLINE_MODE=true in .env to enable.',
+      // );
       return;
     }
     state.dispatch('layout/setOffline', { isOffline: false }, { root: true });

@@ -62,6 +62,8 @@ export default {
         strengths: [],
         needs: [],
       },
+      contentTimer: null,
+      splitTimer: null,
     };
   },
   computed: {
@@ -71,16 +73,52 @@ export default {
       attributes: (state) => state.attributes.list,
     }),
   },
+  watch: {
+    form: {
+      deep: true,
+      handler() {
+        this.scheduleContent();
+      },
+    },
+    'assessment.context': 'scheduleContent',
+    'assessment.strengths_explanation': 'scheduleContent',
+    'assessment.needs_explanation': 'scheduleContent',
+  },
   mounted() {
     this.getAttributeScores();
     this.$nextTick(() => {
       this.getContent();
     });
   },
+  beforeDestroy() {
+    clearTimeout(this.contentTimer);
+    clearTimeout(this.splitTimer);
+  },
   methods: {
+    reportField(formKey, assessmentValue) {
+      if (this.form && Object.prototype.hasOwnProperty.call(this.form, formKey)) {
+        return this.form[formKey] || 'N/A';
+      }
+      return assessmentValue || 'N/A';
+    },
+    scheduleContent() {
+      clearTimeout(this.contentTimer);
+      this.contentTimer = setTimeout(() => {
+        this.getContent();
+      }, 50);
+    },
     getContent() {
       // console.log('assessment', this.assessment);
       // console.log('managementArea', this.managementArea);
+      const context = this.reportField('context', this.assessment.context);
+      const strengths = this.reportField(
+        'strengths',
+        this.assessment.strengths_explanation,
+      );
+      const needs = this.reportField(
+        'needs',
+        this.assessment.needs_explanation,
+      );
       let content = [
         { type: 'heading', content: 'Background' },
         {
@@ -93,23 +131,23 @@ export default {
         {
           type: 'textbox',
           title: 'CONTEXT',
-          content: this.assessment.context ? this.assessment.context : 'N/A',
+          content: context,
         },
         { type: 'heading', content: 'Assessment Results' },
         this.strengthsSummary(),
-        this.assessment.strengths_explanation
+        strengths !== 'N/A'
           ? {
               type: 'textbox',
               title: 'BUILDING AND MAINTAINING STRENGTHS',
-              content: this.assessment.strengths_explanation,
+              content: strengths,
             }
           : null,
         this.needsSummary(),
-        this.assessment.needs_explanation
+        needs !== 'N/A'
           ? {
               type: 'textbox',
               title: 'PLANNING AND BUILDING ON NEEDS',
-              content: this.assessment.needs_explanation,
+              content: needs,
             }
           : null,
       ];
@@ -117,8 +155,9 @@ export default {
       // this.strengthsSummary();
       // console.log('content', content);
       this.contentItems = content.filter((item) => item !== null);
+      clearTimeout(this.splitTimer);
       this.$nextTick(() => {
-        setTimeout(() => {
+        this.splitTimer = setTimeout(() => {
           this.splitContentIntoPages();
         }, 100);
       });

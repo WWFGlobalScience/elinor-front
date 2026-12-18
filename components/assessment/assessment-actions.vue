@@ -1,7 +1,7 @@
 <template>
   <div class="assessment__btns">
     <a
-      v-if="false && assessment.status === 10"
+      v-if="false && assessment.status === assessmentStatus.finalized"
       @click="download"
       role="button"
       class="btn btn--secondary"
@@ -102,7 +102,7 @@
         </span></a
       >
       <a
-        v-if="isCreator() && assessment.status !== 10 && !isSurveyOffline"
+        v-if="isCreator() && assessment.status !== assessmentStatus.finalized && !isSurveyOffline"
         @click="destroy"
         role="button"
         class="btn btn--rounded"
@@ -111,7 +111,7 @@
         <span class="visually-hidden">{{ $t('default.delete') }}</span></a
       >
       <a
-        v-if="isCreator() && assessment.status === 10 && !isSurveyOffline"
+        v-if="isCreator() && assessment.status === assessmentStatus.finalized && !isSurveyOffline"
         @click="infoToDestroy"
         role="button"
         class="btn btn--rounded"
@@ -129,12 +129,14 @@ import {
   isAssessmentCollaborator,
   isAssessmentObserver,
 } from '~/config/assessment-roles';
+import { assessmentStatus } from '~/config/assessment-status';
 
 export default {
   name: 'assessment-actions',
   props: ['type'],
   data() {
     return {
+      assessmentStatus,
       isSurveyTab: this.isSurveyRoute(),
       hasConnection: navigator.onLine,
     };

@@ -41,7 +41,7 @@
                               })
                           }}
                       </span>
-                      <!-- <template v-if="assessment.status !== 10">
+                      <!-- <template v-if="assessment.status !== assessmentStatus.finalized">
                           <button
                               type="submit"
                               form="form--assessment-edit"
@@ -115,11 +115,13 @@
 <script>
 import { mapActions, mapState } from 'vuex';
 import moment from 'moment';
+import { assessmentStatus } from '~/config/assessment-status';
 
 export default {
   name: 'assessment-edit-header',
   data() {
       return {
+          assessmentStatus,
           isScrolled: false,
           isSaved: false,
           isLastEdit: false,
@@ -146,7 +148,7 @@ export default {
           return !this.isScrolled || this.assessment.score !== null;
       },
       isTestAssessment() {
-          return this.assessment && this.assessment.status === 80;
+          return this.assessment && this.assessment.status === assessmentStatus.test;
       },
   },
   mounted() {

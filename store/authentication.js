@@ -215,19 +215,19 @@ export const actions = {
         await Promise.all(
           cacheNames.map((cacheName) => caches.delete(cacheName)),
         );
-        console.log('Workbox caches cleared on logout');
+        // console.log('Workbox caches cleared on logout');
 
         // Unregister all service workers
         const registrations = await navigator.serviceWorker.getRegistrations();
         await Promise.all(
           registrations.map((registration) => registration.unregister()),
         );
-        console.log('Service workers unregistered on logout');
+        // console.log('Service workers unregistered on logout');
       } catch (error) {
-        console.error(
-          'Error clearing caches or unregistering service workers:',
-          error,
-        );
+        // console.error(
+        //   'Error clearing caches or unregistering service workers:',
+        //   error,
+        // );
       }
     }
 

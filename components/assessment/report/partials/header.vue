@@ -43,7 +43,7 @@ export default {
         this.managementArea.polygon &&
         this.managementArea.polygon.coordinates.length > 0
       ) {
-        console.log('this is polygon');
+        // console.log('this is polygon');
         return `${baseUrl}geojson(${this.getGeoJson()})/auto/${size}?padding=40,20,80&access_token=${token}`;
       } else if (
         this.managementArea.point &&

@@ -134,7 +134,7 @@ export default {
         //     text: '',
         // });
       } catch (error) {
-        console.error('PDF generation error:', error);
+        // console.error('PDF generation error:', error);
         this.$toast.error(
           this.$t('pages.assessments.actions.generateReport.error'),
         );

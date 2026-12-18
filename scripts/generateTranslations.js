@@ -48,7 +48,7 @@ const processCSV = async () => {
             path.join(langPath, 'translations.json'),
             JSON.stringify(nested, null, 2),
           );
-          console.log(`Created ${lang}/translations.json`);
+          // console.log(`Created ${lang}/translations.json`);
         }
       });
     });
