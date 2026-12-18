@@ -5,8 +5,6 @@ export const state = () => ({
   offline: false,
   mobileMenuOpen: false,
   isNetworkError: false,
-  // CRITICAL: Default to false. This will be synced with runtime config (app.$config.offlineMode)
-  // in the onload middleware. Must be set to false by default to ensure offline mode is opt-in
   offlineModeEnabled: false,
 });
 

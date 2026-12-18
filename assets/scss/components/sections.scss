@@ -33,6 +33,26 @@
               } 
           }
       }
+
+      &.full-size--scroll {
+          height: auto;
+          min-height: 100vh;
+          overflow: visible;
+
+          .container {
+              height: auto;
+              min-height: 100vh;
+              justify-content: flex-start;
+              box-sizing: border-box;
+              padding-top: 48px;
+              padding-bottom: 48px;
+
+              .card__signin {
+                  margin-top: auto;
+                  margin-bottom: auto;
+              }
+          }
+      }
       
   }
   

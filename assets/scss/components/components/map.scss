@@ -51,17 +51,17 @@ main .page {
   .mapboxgl-map {
     @apply left-[unset] right-0 #{!important};
   }
-  .mapboxgl-popup-anchor-top-left {
+  .mapboxgl-popup-anchor-top-left,
+  .mapboxgl-popup-anchor-top-right {
     @apply max-w-[218px] #{!important};
-    @apply ml-3 flex-row;
+
     .mapboxgl-popup-tip {
       border: 10px solid;
       border-color: transparent;
       align-self: flex-start;
-      border-left: none;
-      border-right-color: #fff;
       @apply -mt-2;
     }
+
     .mapboxgl-popup-content {
       @apply border-radius--card w-full -mt-8 p-3 min-w-[208px];
       .mapboxgl-popup-close-button {
@@ -69,11 +69,30 @@ main .page {
       }
     }
   }
+
+  .mapboxgl-popup-anchor-top-left {
+    @apply ml-3 flex-row;
+
+    .mapboxgl-popup-tip {
+      border-left: none;
+      border-right-color: #fff;
+    }
+  }
+
+  // Opens to the left when the pin is against the locked right edge
+  .mapboxgl-popup-anchor-top-right {
+    @apply flex-row-reverse;
+    margin-left: -12px;
+
+    .mapboxgl-popup-tip {
+      border-right: none;
+      border-left-color: #fff;
+    }
+  }
 }
 
 .map-filters {
-  .multiselect__single,
-  .multiselect__option > span {
+  .multiselect__single {
     @apply truncate max-w-full;
     display: block;
   }
@@ -85,7 +104,13 @@ main .page {
   &__item {
     width: 230px; // Default width for desktop
   }
+  .multiselect__content-wrapper {
+    @apply max-w-full;
 
+    .multiselect__option {
+      @apply whitespace-normal;
+    }
+  }
   // Hide desktop filters on mobile/tablet (below tablet breakpoint)
   &.map-filters-desktop {
     @media (max-width: $tablet-breakpoint) {
@@ -172,8 +197,9 @@ main .page {
 
 // Map legend - move up on tablet and below to avoid scrolling
 .map-legend {
-  // Make container hug its content
-  width: fit-content !important;
+  // 16px padding on each side plus the four items matches the 436px bar
+  box-sizing: border-box;
+  width: 436px !important;
   max-width: calc(100% - 32px);
 
   // Ensure legend appears above sidebar (sidebar has z-index: 30)
@@ -188,12 +214,11 @@ main .page {
   }
 
   .map-legend__desktop {
-    @apply flex flex-row items-center gap-4 flex-wrap;
     display: flex !important;
-
-    > div {
-      @apply sm:w-[45%];
-    }
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
   }
   .map-legend__mobile {
     display: none !important;
@@ -223,9 +248,45 @@ main .page {
   //   }
   // }
 
-  // Make items hug each other - reduce spacing
-  .map-legend__desktop,
   .map-legend__mobile > div {
-    gap: 1rem; // 16px gap between items for tighter spacing
+    gap: 23px;
+  }
+
+  @media (max-width: $mobile-breakpoint) {
+    width: fit-content !important;
+
+    .map-legend__desktop {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      column-gap: 16px;
+      row-gap: 4px;
+    }
+  }
+
+  .map-legend__item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+
+    .map-legend__icon {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .map-legend__label {
+      font-family: Montserrat, sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 22px;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      color: #2e2e2e;
+      white-space: nowrap;
+    }
+
+    &.is-inactive .map-legend__label {
+      color: #9c9c9c;
+    }
   }
 }

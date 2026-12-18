@@ -20,6 +20,8 @@
 </template>
 
 <script>
+import { assessmentStatus, dataPolicy } from '~/config/assessment-status';
+
 export default {
   name: 'assessment-status',
   props: {
@@ -33,12 +35,14 @@ export default {
   methods: {
     isPublished() {
       return (
-        this.assessment.data_policy === 90 && this.assessment.status === 10
+        this.assessment.data_policy === dataPolicy.published &&
+        this.assessment.status === assessmentStatus.finalized
       );
     },
     isFinalized() {
       return (
-        this.assessment.data_policy === 10 && this.assessment.status === 10
+        this.assessment.data_policy === dataPolicy.unpublished &&
+        this.assessment.status === assessmentStatus.finalized
       );
     },
   },

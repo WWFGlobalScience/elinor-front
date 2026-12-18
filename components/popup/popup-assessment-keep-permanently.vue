@@ -62,6 +62,7 @@
 
 <script>
 import { mapActions, mapState } from 'vuex';
+import { assessmentStatus } from '~/config/assessment-status';
 
 export default {
   name: 'popup-assessment-keep-permanently',
@@ -85,8 +86,8 @@ export default {
       if (this.saving || !this.assessment) return;
       this.saving = true;
       const previousStatus = this.assessment.status;
-      const status = 90;
-        // this.progress && this.progress.overall_percentage === 100 ? 90 : 10;
+      const status = assessmentStatus.inProgress;
+        // this.progress && this.progress.overall_percentage === 100 ? assessmentStatus.inProgress : assessmentStatus.finalized;
       await this.editAssessmentField({
         field: 'status',
         value: status,

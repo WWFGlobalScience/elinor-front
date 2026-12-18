@@ -137,7 +137,7 @@
               <div class="scores-area">
                 <div class="badge-area">
                   <div
-                    v-if="assessment.status == 10 || assessment.status == 80"
+                    v-if="assessment.status == assessmentStatus.finalized || assessment.status == assessmentStatus.test"
                     class="badge"
                     :class="'bg-' + getAssessmentColor(assessment.score)"
                   >
@@ -151,7 +151,7 @@
                 <div class="status">
                   <div
                     v-if="
-                      assessment.data_policy === 90 && assessment.status === 10
+                      assessment.data_policy === dataPolicy.published && assessment.status === assessmentStatus.finalized
                     "
                     class="assessment-status status--published"
                   >
@@ -161,7 +161,7 @@
                   </div>
                   <div
                     v-if="
-                      assessment.data_policy === 10 && assessment.status === 10
+                      assessment.data_policy === dataPolicy.unpublished && assessment.status === assessmentStatus.finalized
                     "
                     class="assessment-status status--ready"
                   >
@@ -207,7 +207,7 @@
                         {{ $t('pages.assessments.readyToPublish') }}</span
                       >
                       <span
-                        v-if="assessment.status === 80"
+                        v-if="assessment.status === assessmentStatus.test"
                         class="test-flag"
                         >{{ $t('pages.assessments.testFlag') }}</span
                       >
@@ -230,7 +230,7 @@
                         {{ $t('pages.assessments.toCompleted') }}
                       </span>
                       <span
-                        v-if="assessment.status === 80"
+                        v-if="assessment.status === assessmentStatus.test"
                         class="test-flag"
                         >{{ $t('pages.assessments.testFlag') }}</span
                       >
@@ -296,6 +296,7 @@ import {
   isAssessmentCollaborator,
 } from '~/config/assessment-roles';
 import { calculateProgress } from '~/config/assessment-progress';
+import { assessmentStatus, dataPolicy } from '~/config/assessment-status';
 import Paginate from 'vuejs-paginate';
 export default {
   name: 'assessments-results',
@@ -314,6 +315,8 @@ export default {
   },
   data() {
     return {
+      assessmentStatus,
+      dataPolicy,
       items: [],
       paginatedItems: [],
       currentPage: 1,
@@ -354,7 +357,7 @@ export default {
     isOpenAssessment(assessment) {
       return (
         this.$auth.loggedIn &&
-        assessment.status !== 10 &&
+        assessment.status !== assessmentStatus.finalized &&
         !isAssessmentObserver(this.$auth, assessment)
       );
     },
@@ -369,10 +372,13 @@ export default {
       );
     },
     isInProgress(assessment) {
-      return assessment.status === 90 || assessment.status === 80;
+      return (
+        assessment.status === assessmentStatus.inProgress ||
+        assessment.status === assessmentStatus.test
+      );
     },
     autoDeleteLabel(assessment) {
-      if (!assessment || assessment.status !== 80 || !assessment.created_on) {
+      if (!assessment || assessment.status !== assessmentStatus.test || !assessment.created_on) {
         return '';
       }
       const created = this.$moment(assessment.created_on);
@@ -394,13 +400,13 @@ export default {
     linkTo(assessment) {
       if (
         !this.$auth.loggedIn ||
-        assessment.status === 10 ||
+        assessment.status === assessmentStatus.finalized ||
         isAssessmentObserver(this.$auth, assessment)
       ) {
         return `/assessments/${assessment.id}/info`;
       } else if (
         this.$auth.loggedIn ||
-        assessment.status !== 10 ||
+        assessment.status !== assessmentStatus.finalized ||
         !isAssessmentObserver(this.$auth, assessment)
       ) {
         return `/assessments/edit/${assessment.id}/assessment-data`;

@@ -43,7 +43,7 @@ export default {
       isOffline: (state) => state.layout.offline,
     }),
     mounted() {
-      console.log('isOffline', this.isOffline);
+      // console.log('isOffline', this.isOffline);
     },
     // isOffline() {
     //   // Check if offline mode feature flag is enabled using centralized utility

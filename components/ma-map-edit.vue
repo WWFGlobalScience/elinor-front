@@ -351,7 +351,7 @@ export default {
         try {
             await this.removePolygon();
         } catch (error) {
-            console.error('Failed to delete polygon:', error);
+            // console.error('Failed to delete polygon:', error);
             // Revert on API failure
             if (previousState.polygon) {
                 this.savedPolygonState = previousState.polygon;
@@ -776,7 +776,7 @@ export default {
         try {
             await this.setPolygon(polygon);
         } catch (error) {
-            console.error('Failed to save polygon:', error);
+            // console.error('Failed to save polygon:', error);
             this.polygonDrawer.delete(event.features[0].id);
             this.area = null;
             this.savedPolygonState = null;
@@ -800,7 +800,7 @@ export default {
         try {
             await this.removePolygon();
         } catch (error) {
-            console.error('Failed to delete polygon:', error);
+            // console.error('Failed to delete polygon:', error);
         }
 
         this.$nextTick(() => {
@@ -839,7 +839,7 @@ export default {
         try {
             await this.setPolygon(polygon);
         } catch (error) {
-            console.error('Failed to update polygon:', error);
+            // console.error('Failed to update polygon:', error);
             this.revertToSavedPolygon();
         }
 

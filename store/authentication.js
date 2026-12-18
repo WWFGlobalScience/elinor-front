@@ -1,5 +1,6 @@
+import Vue from 'vue';
 import { LOCAL_STORAGE_KEY } from '~/config/localStorageKey';
-import { toastApiError } from '~/config/api-error';
+import { setSuppressAuthToasts, toastApiError } from '~/config/api-error';
 
 export const state = () => ({
   error: null,
@@ -17,7 +18,7 @@ export const state = () => ({
 
 export const mutations = {
   setAlert(state, { name, value }) {
-    state.alerts[name] = value;
+    Vue.set(state.alerts, name, value);
   },
   setError(state, error) {
     state.error = error;
@@ -33,6 +34,8 @@ export const mutations = {
       passwordChangedSuccessfully: false,
       forgotPasswordEmailSent: false,
       emailVerifiedSuccessfully: false,
+      profileUpdatedSuccessfully: false,
+      accountDeletedSuccessfully: false,
     };
   },
 };
@@ -52,13 +55,6 @@ export const actions = {
         },
       });
       await this.dispatch('assessments/reset');
-      if (!this.$auth.user.affiliation) {
-        this.dispatch('popup/popupState', {
-          active: true,
-          component: 'popup-user-organization',
-          title: 'popup.organization.beforeYouGo',
-        });
-      }
       this.$router.push('/');
     } catch (error) {
       const errors = error.response && error.response.data;
@@ -219,19 +215,19 @@ export const actions = {
         await Promise.all(
           cacheNames.map((cacheName) => caches.delete(cacheName)),
         );
-        console.log('Workbox caches cleared on logout');
+        // console.log('Workbox caches cleared on logout');
 
         // Unregister all service workers
         const registrations = await navigator.serviceWorker.getRegistrations();
         await Promise.all(
           registrations.map((registration) => registration.unregister()),
         );
-        console.log('Service workers unregistered on logout');
+        // console.log('Service workers unregistered on logout');
       } catch (error) {
-        console.error(
-          'Error clearing caches or unregistering service workers:',
-          error,
-        );
+        // console.error(
+        //   'Error clearing caches or unregistering service workers:',
+        //   error,
+        // );
       }
     }
 
@@ -249,35 +245,74 @@ export const actions = {
       last_name: data.last_name,
     };
 
-    if (data.password !== null) {
+    if (data.password) {
       formdata.password = data.password;
     }
 
-    await this.$axios
-      .$patch('rest-auth/user/', formdata)
-      .then((response) => {
-        state.commit('setAlert', {
-          name: 'profileUpdatedSuccessfully',
-          value: true,
-        });
-      })
-      .catch((error) => {
-        state.commit('setError', true);
+    if (Object.prototype.hasOwnProperty.call(data, 'affiliation')) {
+      formdata.affiliation = data.affiliation;
+    }
+
+    try {
+      await this.$axios.$patch('rest-auth/user/', formdata);
+      let user = null;
+      try {
+        user = await this.$axios.$get('rest-auth/user/');
+      } catch (error) {
+        user = null;
+      }
+      const nextUser = {
+        ...(this.$auth.user || {}),
+        ...(user || {}),
+      };
+      if (data.affiliation === null) {
+        nextUser.affiliation = null;
+      } else if (data.affiliationObject && data.affiliationObject.id) {
+        nextUser.affiliation = data.affiliationObject;
+      }
+      this.$auth.setUser(nextUser);
+      state.commit('setAlert', {
+        name: 'profileUpdatedSuccessfully',
+        value: true,
       });
+    } catch (error) {
+      state.commit('setError', (error.response && error.response.data) || true);
+      throw error;
+    }
   },
-  async accountDelete(state) {
-    await this.$axios
-      .$delete('rest-auth/user/')
-      .then((response) => {
-        this.$auth.logout();
-        this.dispatch('popup/popupState', {
-          active: false,
-        });
-        this.$router.push(`/status/account-deleted-successfully`);
-      })
-      .catch((error) => {
-        state.commit('setError', true);
-      });
+  async accountDelete(state, password) {
+    const response = await this.$axios.$post('rest-auth/user/anonymize/', {
+      password,
+    });
+    const email = (this.$auth.user && this.$auth.user.email) || '';
+    if (process.client) {
+      sessionStorage.setItem(
+        'elinor.accountDeleted',
+        JSON.stringify({
+          email,
+          soleAdminAssessments: response.sole_admin_assessments || [],
+        }),
+      );
+    }
+    // The token is already invalid. Clear it locally and do not call logout.
+    // Resetting auth on a protected page sends the user to the logout
+    // homepage. Open the confirmation page first, and keep that redirect
+    // off until the logged-in watcher has run.
+    const authRedirect = this.$auth.options && this.$auth.options.redirect;
+    const previousLogout = authRedirect && authRedirect.logout;
+    if (authRedirect) authRedirect.logout = false;
+    setSuppressAuthToasts(true);
+    try {
+      if (this.$auth.reset) this.$auth.reset();
+      if (process.client) localStorage.removeItem(LOCAL_STORAGE_KEY);
+      this.dispatch('popup/popupState', { active: false });
+      await this.$router.replace('/account-deleted');
+      if (this.$toast && this.$toast.clear) this.$toast.clear();
+      await Vue.nextTick();
+    } finally {
+      if (authRedirect) authRedirect.logout = previousLogout;
+      setTimeout(() => setSuppressAuthToasts(false), 4000);
+    }
   },
   async resetProfileUpdatedSuccessfully(state) {
     state.commit('setAlert', {

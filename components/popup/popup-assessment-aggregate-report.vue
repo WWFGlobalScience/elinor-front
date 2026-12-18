@@ -556,3 +556,34 @@ export default {
   }
 }
 </style>
+
+<style lang="scss">
+.popup--aggregate-report {
+  .input.input--multiselect {
+    min-width: 0;
+    max-width: 100%;
+
+    .multiselect {
+      max-width: 100%;
+    }
+
+    .multiselect__content-wrapper {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .multiselect__content {
+      display: block !important;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+
+    .multiselect__option {
+      height: auto;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+</style>

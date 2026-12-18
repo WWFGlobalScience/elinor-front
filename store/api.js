@@ -39,7 +39,7 @@ export const actions = {
         this.dispatch('assessments/setAssessments', response.data);
       })
       .catch((error) => {
-        console.log(error);
+        // console.log(error);
       });
   },
   async apiGetUsers() {
@@ -51,7 +51,7 @@ export const actions = {
         this.dispatch('users/setUsers', response.data);
       })
       .catch((error) => {
-        console.log(error);
+        // console.log(error);
       });
   },
   apiRequestInit(state, text) {

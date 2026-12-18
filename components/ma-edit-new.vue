@@ -734,9 +734,9 @@ export default {
     const mapboxToken = this.$config.mapboxAccessToken;
 
     if (!mapboxToken) {
-      console.warn(
-        'Mapbox access token is not configured. Please set MAPBOX_ACCESS_TOKEN environment variable.',
-      );
+      // console.warn(
+      //   'Mapbox access token is not configured. Please set MAPBOX_ACCESS_TOKEN environment variable.',
+      // );
       this.showZones = this.zones.length > 0;
       return;
     }
@@ -866,9 +866,9 @@ export default {
     initGeocoder() {
       // Check if geocoder is initialized and element exists
       if (!this.geocoder) {
-        console.warn(
-          'Mapbox geocoder is not initialized. Please configure MAPBOX_ACCESS_TOKEN.',
-        );
+        // console.warn(
+        //   'Mapbox geocoder is not initialized. Please configure MAPBOX_ACCESS_TOKEN.',
+        // );
         return;
       }
 
@@ -882,10 +882,10 @@ export default {
             this.geocoder.clear();
           });
         } catch (error) {
-          console.error('Failed to initialize Mapbox geocoder:', error);
-          console.warn(
-            'Mapbox geocoder is not available. Please configure MAPBOX_ACCESS_TOKEN.',
-          );
+          // console.error('Failed to initialize Mapbox geocoder:', error);
+          // console.warn(
+          //   'Mapbox geocoder is not available. Please configure MAPBOX_ACCESS_TOKEN.',
+          // );
         }
       }
     },

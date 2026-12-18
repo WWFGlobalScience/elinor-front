@@ -36,7 +36,7 @@
         !isSurveyOffline"
       ></assessment-edit-summary-btn>
       <!-- <a
-            v-if="assessment.status !== 10 && !isSurveyOffline"
+            v-if="assessment.status !== assessmentStatus.finalized && !isSurveyOffline"
             @click="download"
             >
                 <img src="~/assets/img/download-ico.svg" :alt="$t('default.downloadData')" />
@@ -45,13 +45,13 @@
       <span class="separator" v-if="
           $auth.loggedIn &&
           isCreator() &&
-          assessment.status !== 10 &&
+          assessment.status !== assessmentStatus.finalized &&
           !isSurveyOffline"></span>
       <a
         v-if="
           $auth.loggedIn &&
           isCreator() &&
-          assessment.status !== 10 &&
+          assessment.status !== assessmentStatus.finalized &&
           !isSurveyOffline
         "
         @click="destroy"
@@ -70,12 +70,14 @@ import {
   isAssessmentCollaborator,
   isAssessmentObserver,
 } from '~/config/assessment-roles';
+import { assessmentStatus } from '~/config/assessment-status';
 
 export default {
   name: 'assessment-edit-header-btns',
   props: ['type'],
   data() {
     return {
+      assessmentStatus,
       isSurveyTab: this.isSurveyRoute(),
       hasConnection: navigator.onLine,
     };

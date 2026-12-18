@@ -34,7 +34,7 @@ export const actions = {
       url = url += '?' + params.join('&');
 
       const response = await this.$axios({ method: 'get', url });
-      console.log('documents', response.data);
+      // console.log('documents', response.data);
       state.commit('setList', response.data.results);
       state.commit('setPaginationCount', response.data.count);
       state.commit('setPaginationNext', response.data.next);

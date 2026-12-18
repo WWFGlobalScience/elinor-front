@@ -1,6 +1,6 @@
 <template>
   <MglMap
-    class="min-h-[100vh] relative w-full"
+    class="min-h-[100vh] relative w-full bg-black"
     :accessToken="accessToken"
     :mapStyle="mapStyle"
     :center="coordinates"
@@ -26,7 +26,6 @@
       <MglPopup
         ref="mapPopup"
         :coordinates="coordinates"
-        anchor="top-left"
         :closeButton="true"
         :closeOnClick="true"
       >
@@ -140,7 +139,8 @@ export default {
       mapbox: null,
       accessToken: null,
       mapStyle: 'mapbox://styles/mapbox/satellite-v9',
-      coordinates: [0, 39.014],
+      coordinates: [0, 0],
+      equalEarthZoom: 1,
       maxBounds: [
         [-180, -85],
         [180, 85],
@@ -367,18 +367,32 @@ export default {
         }));
       }
 
-      if (this.range) {
+      const rangeKeys = ['plan', 'build', 'strengthen', 'mantain'];
+      const activeRanges = !this.range
+        ? rangeKeys
+        : Array.isArray(this.range)
+          ? this.range
+          : rangeKeys.indexOf(this.range) !== -1
+            ? [this.range]
+            : rangeKeys;
+      if (activeRanges.length < rangeKeys.length) {
         var ranges = {
           plan: [0, 29],
-          build: [30, 59],
-          strengthen: [60, 89],
-          mantain: [90, 100],
+          build: [29, 59],
+          strengthen: [59, 89],
+          mantain: [89, Infinity],
         };
         filtered = filtered.filter((x) => {
-          const score = Number(x.properties.score) || 0;
-          return (
-            score >= ranges[this.range][0] && score < ranges[this.range][1]
-          );
+          const raw =
+            x.properties.filterScore != null
+              ? x.properties.filterScore
+              : x.properties.score;
+          const score = Number(raw);
+          if (!Number.isFinite(score) || score < 0) return true;
+          return activeRanges.some((key) => {
+            const bounds = ranges[key];
+            return bounds && score >= bounds[0] && score < bounds[1];
+          });
         });
       }
 
@@ -391,9 +405,9 @@ export default {
         
         return true;
       });
-      console.log('range', this.range);
-      console.log('country', this.country);
-      console.log('attribute', this.attribute);
+      // console.log('range', this.range);
+      // console.log('country', this.country);
+      // console.log('attribute', this.attribute);
       // console.log('filteredData', filteredData);
       if (
         !filteredData ||
@@ -523,7 +537,19 @@ export default {
     async onMapLoaded(e) {
       var map = (this.map = e.map);
       map.setRenderWorldCopies(false);
+      map.setProjection('equalEarth');
       map.setMaxBounds(this.maxBounds);
+      this.fitEqualEarth(true);
+      map.on('resize', () => {
+        const stillAtOverview =
+          Math.abs(map.getZoom() - this.equalEarthZoom) < 0.05;
+        this.fitEqualEarth(stillAtOverview);
+      });
+      map.on('move', () => {
+        if (this.popup.showed && this.popup.coordinates) {
+          this.placePopup(this.popup.coordinates);
+        }
+      });
       map.dragRotate.disable();
       map.touchZoomRotate.disableRotation();
 
@@ -588,7 +614,7 @@ export default {
               const clusterId = feature.properties.cluster_id;
               const source = map.getSource('pointsSource');
               if (!source) {
-                console.warn('pointsSource not found');
+                // console.warn('pointsSource not found');
                 return;
               }
               
@@ -624,7 +650,7 @@ export default {
                     });
                   }
                 } else {
-                  console.warn('Invalid cluster feature geometry');
+                  // console.warn('Invalid cluster feature geometry');
                 }
               });
               return; // Stop processing after cluster click
@@ -641,13 +667,14 @@ export default {
           if (markerFeatures && markerFeatures.length > 0) {
             const feature = markerFeatures[0];
             if (!feature.geometry || !feature.geometry.coordinates) {
-              console.warn('Invalid feature geometry in click event');
+              // console.warn('Invalid feature geometry in click event');
               return;
             }
 
             const coordinates = feature.geometry.coordinates.slice();
             this.popup.coordinates = coordinates;
             this.popup.showed = true;
+            this.placePopup(coordinates);
             this.popup.assessment =
               this.filteredData.find(
                 (element) =>
@@ -665,7 +692,7 @@ export default {
     },
     formatData() {
       var results = [];
-      console.log('data', this.data);
+      // console.log('data', this.data);
       this.data.forEach((feature) => {
         if (
           !feature.geometry ||
@@ -673,7 +700,7 @@ export default {
           !Array.isArray(feature.geometry.coordinates) ||
           feature.geometry.coordinates.length <= 0
         ) {
-          console.warn('Invalid feature geometry, skipping:', feature);
+          // console.warn('Invalid feature geometry, skipping:', feature);
           return;
         }
 
@@ -685,7 +712,7 @@ export default {
             typeof feature.geometry.coordinates[0] !== 'number' ||
             typeof feature.geometry.coordinates[1] !== 'number'
           ) {
-            console.warn('Invalid Point coordinates, skipping:', feature);
+            // console.warn('Invalid Point coordinates, skipping:', feature);
             return;
           }
 
@@ -699,10 +726,10 @@ export default {
             !Array.isArray(feature.geometry.coordinates) ||
             feature.geometry.coordinates.length === 0
           ) {
-            console.warn(
-              'Invalid MultiPolygon coordinates, skipping:',
-              feature,
-            );
+            // console.warn(
+            //   'Invalid MultiPolygon coordinates, skipping:',
+            //   feature,
+            // );
             return;
           }
 
@@ -735,11 +762,11 @@ export default {
             results.push(polygonWithProps);
             results.push(centerWithProps);
           } catch (error) {
-            console.error(
-              'Error processing MultiPolygon feature:',
-              error,
-              feature,
-            );
+            // console.error(
+            //   'Error processing MultiPolygon feature:',
+            //   error,
+            //   feature,
+            // );
           }
         }
       });
@@ -751,6 +778,46 @@ export default {
       this.popup.assessment = assessment;
       this.showDetail();
     },
+    fitEqualEarth(resetView) {
+      const map = this.map;
+      if (!map) return;
+      const container = map.getContainer();
+      const viewWidth = container.clientWidth;
+      const viewHeight = container.clientHeight;
+      if (!viewWidth || !viewHeight) return;
+
+      const west = map.project([-179.9, 0]);
+      const east = map.project([179.9, 0]);
+      const north = map.project([0, 85]);
+      const south = map.project([0, -85]);
+      const ovalWidth = Math.abs(east.x - west.x);
+      const ovalHeight = Math.abs(south.y - north.y);
+      if (!ovalWidth || !ovalHeight) return;
+
+      const scale = Math.max(viewWidth / ovalWidth, viewHeight / ovalHeight);
+      const zoom = Math.min(map.getZoom() + Math.log2(scale), map.getMaxZoom());
+      this.equalEarthZoom = zoom;
+      map.setMinZoom(zoom);
+      if (resetView) {
+        map.jumpTo({ center: [0, 0], zoom });
+      }
+    },
+    placePopup(coordinates) {
+      const popup = this.$refs.mapPopup && this.$refs.mapPopup.popup;
+      if (!this.map || !popup || !coordinates) return;
+
+      const point = this.map.project(coordinates);
+      const mapWidth = this.map.getContainer().clientWidth;
+      const popupWidth = 250;
+      const anchor =
+        point.x + popupWidth > mapWidth && point.x >= mapWidth - point.x
+          ? 'top-right'
+          : 'top-left';
+
+      if (popup.options.anchor === anchor) return;
+      popup.options.anchor = anchor;
+      if (popup.isOpen()) popup.setLngLat(coordinates);
+    },
     showDetail() {
       this.activeCountryList = false;
       this.updateCountrySourceData([]);
@@ -760,13 +827,13 @@ export default {
 
       // Safety check: ensure map is available
       if (!this.map) {
-        console.warn('Map not yet loaded, skipping map operations');
+        // console.warn('Map not yet loaded, skipping map operations');
         return;
       }
 
       // Safety check: ensure assessment data is available
       if (!this.popup.assessment || !this.popup.assessment.geometry) {
-        console.warn('No valid assessment geometry available');
+        // console.warn('No valid assessment geometry available');
         return;
       }
 
@@ -830,9 +897,9 @@ export default {
         });
         this.getCountryGeoJson(country);
       } else {
-        console.warn(
-          'No valid assessment data available for country selection',
-        );
+        // console.warn(
+        //   'No valid assessment data available for country selection',
+        // );
         this.getCountryGeoJson(null);
       }
     },
@@ -844,7 +911,7 @@ export default {
     getCountryGeoJson(country) {
       // Safety check: ensure map is available
       if (!this.map) {
-        console.warn('Map not yet loaded, skipping country GeoJSON update');
+        // console.warn('Map not yet loaded, skipping country GeoJSON update');
         return;
       }
 
@@ -879,16 +946,16 @@ export default {
                 },
               });
             } else {
-              console.warn(
-                'Invalid GeoJSON coordinates received for country:',
-                country.code,
-                json,
-              );
+              // console.warn(
+              //   'Invalid GeoJSON coordinates received for country:',
+              //   country.code,
+              //   json,
+              // );
               this.updateCountrySourceData([]);
             }
           })
           .catch((error) => {
-            console.error('Error fetching country GeoJSON:', error);
+            // console.error('Error fetching country GeoJSON:', error);
             this.updateCountrySourceData([]);
           });
       } else {
@@ -954,7 +1021,7 @@ export default {
           }
         });
       } catch (error) {
-        console.warn('Error during map cleanup:', error);
+        // console.warn('Error during map cleanup:', error);
       }
     }
   },

@@ -14,7 +14,8 @@ export const isOfflineModeEnabled = (context = null) => {
   // Priority 1: Check runtime config (available in client-side via app.$config)
   // This is set in nuxt.config.js publicRuntimeConfig
   if (context && context.$config && context.$config.offlineMode !== undefined) {
-    return context.$config.offlineMode === true;
+    const flag = context.$config.offlineMode;
+    return flag === true || flag === 'true';
   }
 
   // Priority 2: Check process.env (available at build-time/server-side)
@@ -28,7 +29,7 @@ export const isOfflineModeEnabled = (context = null) => {
   }
 
   // Default: offline mode is disabled (FALSE)
-  return true;
+  return false;
 };
 
 /**

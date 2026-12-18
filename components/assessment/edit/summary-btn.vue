@@ -88,7 +88,7 @@ export default {
           text: '',
         });
       } catch (error) {
-        console.error('PDF generation error:', error);
+        // console.error('PDF generation error:', error);
         this.isReportGenerating = false;
         this.$store.dispatch('loader/loaderState', {
           active: false,

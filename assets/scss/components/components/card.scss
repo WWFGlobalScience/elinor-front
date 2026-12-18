@@ -46,6 +46,39 @@
     .form__row {
       @apply m-0;
     }
+
+    .profile-affiliation {
+      @apply flex flex-col gap-1 sm:mb-0;
+
+      .multiselect__tags {
+        @apply flex h-12 items-center border-[#DADADA] px-4 py-0 text-[16px] leading-[30px] hover:border-[#43A0BD];
+
+        &::after {
+          content: none;
+        }
+      }
+
+      .multiselect__placeholder,
+      .multiselect__input,
+      .multiselect__single {
+        @apply p-0 text-[16px] font-medium leading-[30px];
+        margin-bottom: 0 !important;
+      }
+
+      .multiselect__placeholder {
+        color: #9c9c9c;
+        opacity: 0.5;
+      }
+
+      .multiselect__single,
+      .multiselect__input {
+        @apply text-[#2E2E2E] opacity-100;
+      }
+
+      .affiliation-hint {
+        @apply m-0 text-[10px] font-medium leading-[15px] text-[#2E2E2E];
+      }
+    }
   }
 }
 

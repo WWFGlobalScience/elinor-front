@@ -70,7 +70,7 @@ export default {
 
       const svgElement = document.querySelector('#score-chart-report svg');
       if (!svgElement) {
-        console.error('SVG element not found');
+        // console.error('SVG element not found');
         return;
       }
 
@@ -118,7 +118,7 @@ export default {
         styleStr = styleStr.replace(/font-weight:[^;]+;?/gi, '');
         styleStr = styleStr.replace(/font-style:[^;]+;?/gi, '');
         styleStr = styleStr.replace(/fill:[^;]+;?/gi, '');
-        console.log('fontFamily', fontFamily);
+        // console.log('fontFamily', fontFamily);
         // Add computed styles
         styleStr += `font-family: ${fontFamily}, sans-serif; font-size: ${fontSize}; font-weight: normal; font-style: ${fontStyle}; fill: ${fill};`;
 
@@ -171,7 +171,7 @@ export default {
       };
 
       img.onerror = (error) => {
-        console.error('Error loading SVG:', error);
+        // console.error('Error loading SVG:', error);
       };
 
       img.src = url;

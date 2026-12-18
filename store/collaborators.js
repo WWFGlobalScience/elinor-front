@@ -29,7 +29,7 @@ export const actions = {
       data: qs.stringify(data), //role, assessment, user
     })
       .then((response) => {
-        console.log(response);
+        // console.log(response);
         state.commit('assessments/addCollaborator', response.data, {
           root: true,
         });

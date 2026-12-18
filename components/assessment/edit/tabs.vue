@@ -102,7 +102,7 @@
           </nuxt-link>
         </li>
 
-        <li v-if="!progress.published && assessment.status !== 80">
+        <li v-if="!progress.published && assessment.status !== assessmentStatus.test">
           <nuxt-link
             :to="`/assessments/edit/${id}/publish-settings`"
             :class="[
@@ -155,12 +155,14 @@
 
 <script>
 import { mapState } from 'vuex';
+import { assessmentStatus } from '~/config/assessment-status';
 
 export default {
   name: 'assessment-edit-tab',
   props: ['id'],
   data() {
     return {
+      assessmentStatus,
       isScrolled: false,
       headerHeight: 0,
     };
@@ -187,7 +189,7 @@ export default {
     },
     deletionDate() {
       const assessment = this.assessment;
-      if (!assessment || assessment.status !== 80 || !assessment.created_on) {
+      if (!assessment || assessment.status !== assessmentStatus.test || !assessment.created_on) {
         return null;
       }
       const created = this.$moment(assessment.created_on);
@@ -255,11 +257,11 @@ export default {
       if (isNaN(percentage) || percentage < 100) {
         key = 'preparing';
       }
-      if (percentage === 100 && status === 90) {
+      if (percentage === 100 && status === assessmentStatus.inProgress) {
         key = 'ready';
       }
 
-      if (percentage === 100 && status === 10) {
+      if (percentage === 100 && status === assessmentStatus.finalized) {
         key = 'edit';
       }
 
