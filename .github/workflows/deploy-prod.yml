@@ -27,12 +27,14 @@ jobs:
                     BASE_URL: ${{ vars.BASE_URL }}
                     BASE_URL_API: ${{ vars.BASE_URL_API }}
                     RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
+                    MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
             -   name: Nuxt generate
                 run: yarn generate
                 env:
                     BASE_URL: ${{ vars.BASE_URL }}
                     BASE_URL_API: ${{ vars.BASE_URL_API }}
                     RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
+                    MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
             -   name: Deploy static site to S3 bucket
                 run: aws s3 sync ./dist/ ${{ secrets.AWS_S3_PROD_BUCKET_NAME }} --delete
             -   name: Configure AWS Credentials for Cloudfront
