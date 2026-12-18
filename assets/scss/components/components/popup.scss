@@ -513,6 +513,17 @@
     }
   }
 
+  &:has(.popup--delete-account) {
+    .popup__box {
+      width: min(480px, calc(100% - 32px)) !important;
+      @apply p-6;
+
+      > .popup__header {
+        @apply hidden;
+      }
+    }
+  }
+
   &:has(.popup--assessment-keep-permanently) {
     .popup__box {
       @apply w-[747px] md:w-full;
