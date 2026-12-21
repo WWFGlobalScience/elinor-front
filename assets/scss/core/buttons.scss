@@ -20,6 +20,12 @@ button {
   span {
     // @apply mr-2;
   }
+  &.delete-account__button {
+    @apply bg-[#E35D5E];
+    &:hover {
+      @apply bg-[#E35D5E] bg-opacity-80 ;
+    }
+  }
   img {
     @apply transition;
     transform: translateX(0);
